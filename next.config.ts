@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    // Los precios viven en la portada (sección #precios). Estas direcciones daban 404
+    // y alguien puede escribirlas o tenerlas en un anuncio/bio (01-12-2026).
+    return ["/precios", "/pricing", "/planes"].map((source) => ({
+      source,
+      destination: "/#precios",
+      permanent: false,
+    }));
+  },
   async headers() {
     return [
       {
