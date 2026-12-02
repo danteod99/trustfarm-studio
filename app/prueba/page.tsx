@@ -4,6 +4,7 @@ import { ArrowRight, Check, Clapperboard, ImageIcon, Link2, Lock, Scissors, Spar
 import { PACK_PRUEBA, creditCost, getModel } from "@/app/lib/catalog";
 import { EDITAR_PRECIOS } from "@/app/lib/editar";
 import { EventoAlVer } from "@/app/components/PixelStudio";
+import BotonGoogle, { LogoGoogle } from "./BotonGoogle";
 
 // Landing pública de la oferta de entrada de los anuncios (campaña "Studio $1", CP5): explica el $1 ANTES
 // de pedir la cuenta. El botón abre el registro y, al terminar, lleva a /creditos?oferta=1 (pago de $1).
@@ -23,7 +24,6 @@ const COSTO_CINE = creditCost(CINE, { aspect: "9:16", duration: SEG_CINE, resolu
 const VIDEOS_CLIPS = Math.floor(C / EDITAR_PRECIOS.clips);
 const FOTOS = Math.floor(C / COSTO_FOTO);
 
-const DESTINO = `/entrar?modo=registro&next=${encodeURIComponent("/creditos?oferta=1")}`;
 
 const TITULO = `Prueba TrustFarm Studio: ${C} créditos por $${P}`;
 const DESCRIPCION = `Pega el link de tu video y saca clips verticales con subtítulos, o crea escenas con IA. ${C} créditos por $${P}, una sola vez por cuenta. Los créditos no vencen.`;
@@ -32,18 +32,18 @@ export const metadata: Metadata = {
   title: TITULO,
   description: DESCRIPCION,
   alternates: { canonical: "/prueba" },
-  openGraph: { title: TITULO, description: DESCRIPCION, url: "/prueba", images: ["/showcase/brainrot-llama.jpg"] },
+  openGraph: { title: TITULO, description: DESCRIPCION, url: "/prueba", images: ["/showcase/idea-gta6-video-hombre-florida.jpg"] },
 };
 
-// Videos de ejemplo hechos con Studio (public/showcase). Sin personajes ni logos de terceros.
+// Ejemplos estilo GTA hechos con Studio (public/showcase): estética Vice City propia, sin arte ni logos oficiales de Rockstar.
 const TELEFONOS = [
-  { v: "idea-anime-opening", giro: "-rotate-6 translate-y-6", delay: "0s" },
-  { v: "brainrot-llama", giro: "z-10 scale-110", delay: "1.2s" },
-  { v: "idea-gatito-bosteza", giro: "rotate-6 translate-y-6", delay: "2.4s" },
+  { v: "idea-gta6-video-lucia-playa", giro: "-rotate-6 translate-y-6", delay: "0s" },
+  { v: "idea-gta6-video-hombre-florida", giro: "z-10 scale-110", delay: "1.2s" },
+  { v: "idea-gta6-video-pareja-pantalla-carga", giro: "rotate-6 translate-y-6", delay: "2.4s" },
 ];
 const CINTA = [
-  "brainrot-cuy", "idea-ecom-ugc-crema", "brainrot-pez", "idea-anime-voz-latina", "ltx-cafe",
-  "brainrot-pollo", "idea-ecom-prueba-ropa", "brainrot-papa", "idea-navidad-saludo-negocio", "idea-ecom-demo-licuadora",
+  "idea-gta6-atraco-crew", "idea-gta6-lucia-playa", "idea-gta6-magnate-lujo", "idea-gta6-video-jason-3d", "idea-gta6-banda-cayos",
+  "idea-gta6-hombre-florida", "idea-gta6-video-lucia-3d", "idea-gta6-jason-muelle", "idea-gta6-tu-en-gta6", "idea-gta6-pareja-pantalla-carga",
 ];
 
 const USOS = [
@@ -83,16 +83,15 @@ const FAQ = [
 
 function Cta({ className = "", grande = false }: { className?: string; grande?: boolean }) {
   return (
-    <Link
-      href={DESTINO}
-      className={`group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-fuchsia-500 font-bold text-white shadow-[0_0_40px_-6px_rgba(34,211,238,0.7)] transition hover:scale-[1.03] animate-pan ${
+    <BotonGoogle className={`group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-fuchsia-500 font-bold text-white shadow-[0_0_40px_-6px_rgba(34,211,238,0.7)] transition hover:scale-[1.03] animate-pan ${
         grande ? "px-8 py-5 text-lg" : "px-6 py-4 text-base"
       } ${className}`}
     >
       <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/35 blur-md animate-shine" />
-      <span className="relative">Probar por ${P}</span>
+      <span className="relative grid h-7 w-7 place-items-center rounded-full bg-white"><LogoGoogle size={18} /></span>
+      <span className="relative">Probar por ${P} con Google</span>
       <ArrowRight size={20} className="relative transition group-hover:translate-x-1" />
-    </Link>
+    </BotonGoogle>
   );
 }
 
@@ -201,7 +200,7 @@ export default function PruebaPage() {
               </span>
             </div>
             <div className="flex justify-center gap-3">
-              {["brainrot-cuy", "brainrot-pez", "brainrot-pollo"].map((v, i) => (
+              {["idea-gta6-atraco-crew", "idea-gta6-video-lucia-playa", "idea-gta6-magnate-lujo"].map((v, i) => (
                 <div
                   key={v}
                   className="w-20 overflow-hidden rounded-xl border-2 border-cyan-400/50 animate-pop sm:w-24"
@@ -306,29 +305,25 @@ export default function PruebaPage() {
               </li>
             ))}
           </ul>
-          <Link
-            href={DESTINO}
-            className="relative mt-8 inline-flex items-center gap-2 rounded-2xl bg-white px-8 py-4 text-lg font-black text-blue-700 shadow-xl transition hover:scale-[1.03]"
+          <BotonGoogle className="relative mt-8 inline-flex items-center gap-2 rounded-2xl bg-white px-8 py-4 text-lg font-black text-blue-700 shadow-xl transition hover:scale-[1.03]"
           >
-            Probar por ${P} <ArrowRight size={20} />
-          </Link>
+            <LogoGoogle size={22} /> Probar por ${P} con Google <ArrowRight size={20} />
+          </BotonGoogle>
           <p className="relative mt-3 text-xs text-blue-100/80">Una sola vez por cuenta y por tarjeta.</p>
         </div>
       </section>
 
       {/* Barra fija en celular */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/90 p-3 backdrop-blur md:hidden">
-        <Link
-          href={DESTINO}
-          className="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-fuchsia-500 px-5 py-3.5 font-bold text-white animate-pan"
+        <BotonGoogle className="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-fuchsia-500 px-5 py-3.5 font-bold text-white animate-pan"
         >
           <span>
             {C} créditos por <span className="text-xl font-black">${P}</span>
           </span>
           <span className="flex items-center gap-1">
-            Probar <ArrowRight size={18} />
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-white"><LogoGoogle size={15} /></span> Probar <ArrowRight size={18} />
           </span>
-        </Link>
+        </BotonGoogle>
       </div>
     </div>
   );
