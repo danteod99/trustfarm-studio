@@ -89,3 +89,39 @@ body {
     animation: none;
   }
 }
+
+/* Landing /prueba (oferta $1): brillo del botón, borde que gira y texto que se escribe */
+@keyframes shine {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  60%, 100% { transform: translateX(260%) skewX(-20deg); }
+}
+@utility animate-shine {
+  animation: shine 3.2s ease-in-out infinite;
+}
+@keyframes pan {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+@utility animate-pan {
+  background-size: 200% 200%;
+  animation: pan 6s linear infinite;
+}
+@keyframes typing {
+  0%, 10% { width: 0; }
+  45%, 85% { width: 100%; }
+  100% { width: 0; }
+}
+@utility animate-typing {
+  animation: typing 6s steps(32) infinite;
+}
+@keyframes pop-in {
+  0%, 45% { opacity: 0; transform: translateY(12px) scale(0.92); }
+  55%, 88% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(12px) scale(0.92); }
+}
+@utility animate-pop {
+  animation: pop-in 6s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-shine, .animate-pan, .animate-typing, .animate-pop { animation: none; }
+}
