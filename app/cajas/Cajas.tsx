@@ -14,7 +14,7 @@ interface Caja {
 
 const FOCO = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 const REFRESCO_MS = 30_000;
-const SALDO_BAJO = 20;
+const SALDO_BAJO = 200;
 const ERR_RED = "No se pudo conectar. Revisa tu internet e inténtalo de nuevo.";
 
 function haceCuanto(iso: string | null): string {

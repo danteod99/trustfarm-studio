@@ -15,7 +15,7 @@ export const VENTANA_S = 300;
 export const BUFFER_S = 20 * 60;
 /** Bloque cobrado: cada BLOQUE_S de transmisión cuesta EN_VIVO_CREDITOS. */
 export const BLOQUE_S = 600;
-export const EN_VIVO_CREDITOS = 2;
+export const EN_VIVO_CREDITOS = 20;
 export const CLIP_MIN_S = 15;
 export const CLIP_MAX_S = 90;
 

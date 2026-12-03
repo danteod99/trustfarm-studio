@@ -59,12 +59,12 @@ test('genericAccounts y folderNames', () => {
   )
 })
 
-test('hooksCost: 1 crédito cada 20 ganchos, mínimo 1', () => {
+test('hooksCost: 10 créditos cada 20 ganchos o fracción, mínimo 10 (= 10 veces el precio viejo)', () => {
   assert.equal(hooksCost(0), 0)
-  assert.equal(hooksCost(1), 1)
-  assert.equal(hooksCost(20), 1)
-  assert.equal(hooksCost(21), 2)
-  assert.equal(hooksCost(120), 6)
+  assert.equal(hooksCost(1), 10)
+  assert.equal(hooksCost(20), 10)
+  assert.equal(hooksCost(21), 20)
+  assert.equal(hooksCost(120), 60)
 })
 
 test('buildPlan: cada salida con perfil/zoom/velocidad propios y sin repetidos', () => {

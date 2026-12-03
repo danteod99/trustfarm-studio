@@ -39,13 +39,13 @@ export async function paginaAdminCajas(deps: ClienteDeps, pagina: number): Promi
       etiqueta: c.etiqueta ?? null, asignacion: c.ownerId === null ? 'preparada' : 'asignada', activada: c.activada ?? false,
       email_asignado: c.emailAsignado ?? null,
       ia_creditos_mes: Math.round(ia.creditosMes * 10) / 10, ia_costo_mes_usd: Math.round(ia.costoMesUsd * 100) / 100,
-      ia_alertas: alertasCaja(ia), ia_bloqueada: c.iaBloqueada ?? false, tope_diario_ia: c.topeDiarioIa ?? 100,
+      ia_alertas: alertasCaja(ia), ia_bloqueada: c.iaBloqueada ?? false, tope_diario_ia: c.topeDiarioIa ?? 1000,
       }
     }),
   }
 }
 
-export const TOPE_MAXIMO = 10_000
+export const TOPE_MAXIMO = 100_000
 
 /** Bloquea la IA de una caja o cambia su tope diario de chats. */
 export async function fijarIaAdmin(
@@ -67,7 +67,7 @@ export async function fijarIaAdmin(
   return (await deps.store.fijarIa(cajaId, o)) ? { ok: true } : { ok: false, status: 404, error: 'No encontré esa caja.' }
 }
 
-/** Cambia el tope diario de una caja. Solo enteros de 0 a 10000 (0 = la caja no puede gastar). */
+/** Cambia el tope diario de una caja. Solo enteros de 0 a 100000 (0 = la caja no puede gastar). */
 export async function fijarTopeAdmin(
   deps: ClienteDeps,
   { cajaId, tope }: { cajaId: string; tope: unknown },

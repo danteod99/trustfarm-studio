@@ -6,7 +6,7 @@ import { GANCHOS_POR_LOTE, hooksCost, normalizeHandle, parseNetwork, type HookSl
 import { HOOKS_SCHEMA, IDIOMAS, generateHooks, type Idioma } from "@/app/lib/granja-ganchos";
 
 // Modo Granja: un gancho (≤ 8 palabras, va quemado arriba del video) + caption con 3–5 hashtags
-// por cada video de cada cuenta. Cobro por lote: 1 crédito cada 20 ganchos (mín. 1); se devuelve
+// por cada video de cada cuenta. Cobro por lote: 10 créditos cada 20 ganchos o fracción (mín. 10); se devuelve
 // lo que no se pudo escribir. El navegador llama en lotes de hasta 120 ganchos.
 // Hasta 2 intentos de 100 s y 2 rondas superarían maxDuration: claudeConTope corta antes para que
 // siempre alcance a devolverse lo no escrito.

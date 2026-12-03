@@ -1,6 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { isAdminEmail } from "@/app/lib/auth";
-import { getBalance } from "@/app/lib/credits";
+import { MANTENIMIENTO_CREDITOS, getBalance, unidadCreditosLista } from "@/app/lib/credits";
 import { EN_VIVO_CREDITOS, refBloque } from "@/app/lib/en-vivo";
 import { supabaseAdmin } from "@/app/lib/supabase/admin";
 
@@ -16,6 +16,7 @@ export async function cobrarBloque(user: User, sesion: string, bloque: number): 
   const db = supabaseAdmin();
   const { data: previo } = await db.from("ai_ledger").select("id").eq("ref", ref).maybeSingle();
   if (previo) return { ok: true, cobrado: 0 };
+  if (!(await unidadCreditosLista())) return { ok: false, res: Response.json({ error: MANTENIMIENTO_CREDITOS }, { status: 503 }) };
   const { error } = await db.rpc("ai_charge", { p_user: user.id, p_amount: EN_VIVO_CREDITOS, p_reason: "editar:en-vivo", p_ref: ref });
   if (!error) return { ok: true, cobrado: EN_VIVO_CREDITOS };
   if (/duplicate key|unique/i.test(error.message || "")) return { ok: true, cobrado: 0 };

@@ -32,11 +32,13 @@ test('costo sin datos o con valores raros: 0, nunca negativo ni NaN', () => {
   assert.equal(costoMicroUsd(HAIKU, { input_tokens: -5, output_tokens: Number.NaN }), 0)
 })
 
-test('1 crédito cubre $0.04 de costo: 25 créditos por cada dólar, redondeando hacia arriba', () => {
-  assert.equal(aMicrocreditos(40_000), 1_000_000) // $0.04 = 1 crédito
-  assert.equal(aMicrocreditos(100_000), 2_500_000) // $0.10 = 2.5 créditos
+test('1 crédito (US$0.01) cubre $0.004 de costo: 250 créditos por cada dólar, redondeando hacia arriba', () => {
+  assert.equal(aMicrocreditos(4_000), 1_000_000) // $0.004 = 1 crédito
+  assert.equal(aMicrocreditos(40_000), 10_000_000) // $0.04 = 10 créditos (antes 1 de los viejos)
+  assert.equal(aMicrocreditos(100_000), 25_000_000) // $0.10 = 25 créditos
   assert.equal(aMicrocreditos(0), 0)
-  assert.equal(aMicrocreditos(0.5), 13)
+  assert.equal(aMicrocreditos(0.5), 125)
+  assert.equal(aMicrocreditos(0.3), 75)
 })
 
 test('esModeloIA: solo los dos modelos admitidos', () => {

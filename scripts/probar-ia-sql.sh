@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prueba REAL de supabase/12_ia_pasarela.sql en un Postgres de verdad (Docker, imagen postgres:16-alpine). No toca Supabase.
+# Prueba REAL de supabase/12_ia_pasarela.sql (y al final 18_creditos_x10.sql) en un Postgres de verdad (Docker, imagen postgres:16-alpine). No toca Supabase.
 # Comprueba el cobro por fracciones: acumular, cobrar enteros, deuda sin saldo, cuentas gratis, cambios de red y 20 solicitudes a la vez.
 # Uso (desde la raíz del repo):  bash scripts/probar-ia-sql.sh
 set -uo pipefail
@@ -95,6 +95,16 @@ for rol in anon authenticated; do
   chk "$rol no lee el consumo" "$($P -c "set role $rol; select count(*) from caja_ia_consumo" 2>&1 </dev/null | grep -c 'permission denied')" "1"
 done
 chk "service_role ejecuta registrar" "$($P -c "set role service_role; select cobrados from caja_ia_registrar('$C','$U','$DIA','$HAIKU',1,1,1,1,1,1,'x',true)" 2>&1 </dev/null | grep -Ec '^[0-9]+$')" "1"
+
+echo "== 18_creditos_x10.sql: todo ×10 (US\$1 = 100 créditos) y una sola vez"
+S0=$(saldo "$U"); F0=$(frac "$C"); M0=$($P -c "select creditos_micro from caja_ia_consumo where caja_id='$C' and modelo='$HAIKU'")
+$P < "$SQLDIR/18_creditos_x10.sql" >/dev/null 2>&1; chk "se aplica 18" "$?" "0"
+chk "saldo ×10" "$(saldo "$U")" "$((S0 * 10))"
+chk "fracción ×10" "$(frac "$C")" "$((F0 * 10))"
+chk "consumo ×10" "$($P -c "select creditos_micro from caja_ia_consumo where caja_id='$C' and modelo='$HAIKU'")" "$((M0 * 10))"
+chk "tope IA por defecto 1000" "$($P -c "select tope_diario_ia || '|' || tope_diario from cajas where id='$C'")" "1000|1000"
+$P < "$SQLDIR/18_creditos_x10.sql" >/dev/null 2>&1; chk "18 dos veces: no falla" "$?" "0"
+chk "18 dos veces: no vuelve a multiplicar" "$(saldo "$U")" "$((S0 * 10))"
 
 echo
 echo "Resultado: $ok OK, $mal fallas"
