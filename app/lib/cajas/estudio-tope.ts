@@ -1,6 +1,6 @@
 // Tope diario de créditos que una caja puede gastar en el Estudio. Lógica pura (sin base de datos).
 
-export const TOPE_DIARIO_POR_DEFECTO = 100
+export const TOPE_DIARIO_POR_DEFECTO = 1000
 
 // Lima es UTC-5 todo el año (sin horario de verano): la medianoche local son las 05:00 UTC.
 const DESFASE_LIMA_MS = 5 * 3600_000

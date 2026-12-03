@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { TOPE_DIARIO_POR_DEFECTO, evaluarTope, inicioDiaLima } from '../app/lib/cajas/estudio-tope.ts'
 
-test('el tope por defecto es 100 créditos', () => {
-  assert.equal(TOPE_DIARIO_POR_DEFECTO, 100)
+test('el tope por defecto es 1000 créditos (US$10)', () => {
+  assert.equal(TOPE_DIARIO_POR_DEFECTO, 1000)
 })
 
 test('inicioDiaLima: antes de las 05:00 UTC en Lima todavía es el día anterior', () => {

@@ -601,7 +601,7 @@ export default function AdminPanel({ soporte = false }: { soporte?: boolean }) {
         <p className="mt-1 text-sm text-mute">Para pagos por transferencia/Yape, promociones o compensaciones.</p>
         <form onSubmit={grant} className="mt-4 grid gap-3 sm:grid-cols-[1fr_140px_1fr_auto]">
           <input className="input" type="email" required placeholder="email del usuario" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input className="input" type="number" min={1} required placeholder="créditos" value={credits} onChange={(e) => setCredits(e.target.value)} />
+          <input className="input" type="number" min={1} required placeholder="créditos (US$1 = 100)" value={credits} onChange={(e) => setCredits(e.target.value)} />
           <input className="input" placeholder="nota (opcional)" value={note} onChange={(e) => setNote(e.target.value)} />
           <button className="btn-primary">Acreditar</button>
         </form>

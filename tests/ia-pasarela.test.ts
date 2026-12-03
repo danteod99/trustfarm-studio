@@ -136,7 +136,7 @@ test('éxito: pasa solo lo permitido, devuelve la respuesta intacta y registra e
   assert.equal(g.entrada, 1000)
   assert.equal(g.salida, 100)
   assert.equal(g.costoMicroUsd, 150) // 1000 × $0.10/M + 100 × $0.50/M
-  assert.equal(g.microcreditos, 3750)
+  assert.equal(g.microcreditos, 37500) // 150 µUSD × 2.5 × 100 créditos/USD
   assert.equal(g.cobrar, true)
   assert.match(g.ipHash, /^[0-9a-f]{64}$/)
   assert.ok(!JSON.stringify(g).includes('1.2.3.4'), 'no guarda la IP')

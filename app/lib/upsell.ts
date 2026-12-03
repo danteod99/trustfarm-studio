@@ -35,7 +35,7 @@ export const PASOS: Paso[] = [
     omitir: () => false,
     html: (c) => plantilla(c, `<h2 style="margin-top:0">Tips para que rindan más</h2>
 <ol><li><b>Guarda tu personaje.</b> Así tus escenas se ven siempre iguales, como una serie.</li>
-<li><b>Prueba con imágenes antes de animar.</b> Una imagen cuesta 1 crédito; así eliges la mejor antes de pasar a video.</li>
+<li><b>Prueba con imágenes antes de animar.</b> Una imagen cuesta desde 10 créditos; así eliges la mejor antes de pasar a video.</li>
 <li><b>Corta un video largo.</b> Uno solo puede darte varios clips para publicar toda la semana.</li></ol>
 <p>Saldo actual: <b>${c.balance} créditos</b>.</p>${boton(`${SITE_URL}/ideas`, "Ver ideas para empezar")}`),
   },
@@ -43,14 +43,14 @@ export const PASOS: Paso[] = [
     id: "d3", dias: 3, asunto: `Te quedan ${"{saldo}"} créditos: recarga con bonus`,
     omitir: (c) => c.compro10,
     html: (c) => plantilla(c, `<h2 style="margin-top:0">¿Seguimos creando?</h2>
-<p>Tu saldo es de <b>${c.balance} créditos</b>. Si quieres seguir sin parar, el paquete <b>Inicial</b> son <b>100 créditos por $10</b>: 10 veces lo que probaste.</p>
-<p>Los créditos <b>no vencen</b>, así que los usas cuando quieras.</p>${boton(`${SITE_URL}/creditos#paquetes`, "Recargar $10 · 100 créditos")}`),
+<p>Tu saldo es de <b>${c.balance} créditos</b>. Si quieres seguir sin parar, el paquete <b>Inicial</b> son <b>1000 créditos por $10</b>: 10 veces lo que probaste.</p>
+<p>Los créditos <b>no vencen</b>, así que los usas cuando quieras.</p>${boton(`${SITE_URL}/creditos#paquetes`, "Recargar $10 · 1000 créditos")}`),
   },
   {
     id: "d7", dias: 7, asunto: "Más créditos por menos: el plan de $20 al mes",
     omitir: (c) => c.planActivo,
     html: (c) => plantilla(c, `<h2 style="margin-top:0">Si vas a crear seguido, esto te conviene</h2>
-<p>Con el <b>plan mensual de $20</b> recibes <b>260 créditos</b> (+30 % más que comprando sueltos). Se acumulan y <b>no vencen</b>. Puedes cancelarlo cuando quieras.</p>
+<p>Con el <b>plan mensual de $20</b> recibes <b>2600 créditos</b> (+30 % más que comprando sueltos). Se acumulan y <b>no vencen</b>. Puedes cancelarlo cuando quieras.</p>
 <p style="color:#6b7280">Saldo actual: ${c.balance} créditos.</p>${boton(`${SITE_URL}/creditos`, "Ver el plan mensual")}`),
   },
 ];
