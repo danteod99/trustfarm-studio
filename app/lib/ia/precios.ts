@@ -14,9 +14,10 @@ const TARIFAS: Record<ModeloIA, Tarifa> = {
 const HAIKU_LARGO: Tarifa = { entrada: 500, salida: 2500, lectura: 50, escritura: 625 }
 const LIMITE_HAIKU = 100_000
 
-// 2.5 veces el costo, contando 1 crédito = $0.10: 1 crédito cubre $0.04 de Anthropic
+// 2.5 veces el costo, contando 1 crédito = $0.01 (US$1 = 100 créditos): 1 crédito cubre $0.004 de Anthropic
 const MULTIPLO = 2.5
-const USD_POR_CREDITO = 0.1
+// Entero (no 0.01) para que la cuenta sea exacta en coma flotante.
+const CREDITOS_POR_USD = 100
 
 export function esModeloIA(v: unknown): v is ModeloIA {
   return typeof v === 'string' && Object.hasOwn(TARIFAS, v)
@@ -36,5 +37,5 @@ export function costoMicroUsd(modelo: ModeloIA, u: UsoIA): number {
 
 /** Millonésimas de crédito por ese costo, redondeadas hacia arriba. */
 export function aMicrocreditos(microUsd: number): number {
-  return Math.ceil((microUsd * MULTIPLO) / USD_POR_CREDITO)
+  return Math.ceil(microUsd * MULTIPLO * CREDITOS_POR_USD)
 }

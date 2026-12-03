@@ -61,7 +61,7 @@ curl ${BASE}/runs/RUN_ID -H "Authorization: Bearer $TRUST_API_KEY"   # avance y 
 
 const ENDPOINTS: [string, string, string][] = [
   ["GET", "/models", "Modelos, opciones y costo en créditos (no pide clave)"],
-  ["GET", "/balance", "Créditos disponibles"],
+  ["GET", "/balance", "Créditos disponibles (US$1 = 100 créditos)"],
   ["POST", "/generations", "Crea una imagen o un video"],
   ["GET", "/generations/{id}", "Estado y enlace del archivo"],
   ["GET", "/flows", "Tus flujos guardados"],

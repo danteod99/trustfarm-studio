@@ -121,7 +121,7 @@ export default function Credits() {
       {paid && (
         <p className="mt-6 flex items-center gap-2 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-300">
           <CheckCircle2 size={16} />{" "}
-          {planOk ? "¡Bienvenido al plan mensual! Tus 260 créditos se acreditan en unos segundos." : "¡Pago recibido! Tus créditos se acreditan en unos segundos."}
+          {planOk ? `¡Bienvenido al plan mensual! Tus ${PLAN.credits} créditos se acreditan en unos segundos.` : "¡Pago recibido! Tus créditos se acreditan en unos segundos."}
         </p>
       )}
       {error && <p className="mt-6 rounded-xl bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}

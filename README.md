@@ -4,15 +4,19 @@ Web de generación de imágenes y videos con IA, en español, cobrada con crédi
 Next.js 16 + Supabase (mismo proyecto que trustmind.online → login compartido) + Gemini API + fal.ai.
 
 ## Modelos (`app/lib/catalog.ts`, única fuente de precios)
-| Modelo | Proveedor | Créditos |
+| Modelo (marca) | Motor | Créditos |
 |---|---|---|
-| Nano Banana 2 / Pro | Gemini `gemini-3.1-flash-image` / `gemini-3-pro-image` | 3 / 4 por imagen |
-| Qwen-Image | fal `fal-ai/qwen-image` | 1 por imagen |
-| Veo 3.1 Lite | Gemini `veo-3.1-lite-generate-preview` | 1.25/s 720p · 1.75/s 1080p |
-| Veo 3.1 Fast | Gemini `veo-3.1-fast-generate-preview` | 2.25/s 720p · 2.75/s 1080p |
-| Wan 2.2 | fal `fal-ai/wan/v2.2-a14b/{text,image}-to-video` | 1.2/s 480p · 2/s 720p (5 s) |
+| Trust Foto Plus / Ultra | Nano Banana 2 / Pro (Gemini) | 30 / 40 por imagen |
+| Trust Foto / Foto Flash | Qwen-Image / Z-Image Turbo | 10 por imagen |
+| Trust Foto Pro | Qwen-Image 2.1 Pro (RunPod) | 40 por imagen |
+| Trust Cine Lite | Gemini Omni 1.1 Flash | 15/s 720p · 22.5/s 1080p |
+| Trust Cine | Gemini Omni 1.1 Flash | 22.5/s 720p · 27.5/s 1080p |
+| Trust Clip Pro | Wan 2.2 14B (RunPod) | 12/s 480p · 20/s 720p (5 s) |
+| Trust Cine Voz | LTX-2.5 (RunPod) | 20/s 720p · 30/s 1080p |
 
-1 crédito = US$0.10 en el paquete Inicial. Paquetes: $10/100, $25/275, $50/600, $100/1300.
+El total de un video se redondea hacia arriba al crédito entero.
+
+US$1 = 100 créditos (1 crédito = US$0.01) en el paquete Inicial. Paquetes: $10/1000, $25/2750, $50/6000, $100/13000. Plan mensual $20/2600. Oferta de entrada $1/100. (Hasta dic-2026 la unidad era 10 veces más grande; ver `supabase/18_creditos_x10.sql`.)
 
 ## Cómo funciona
 - `ai_wallets` + `ai_ledger` (supabase/schema.sql): saldo IA **separado** de `smm_balances`; lo pagado con Stripe solo se gasta en generar.

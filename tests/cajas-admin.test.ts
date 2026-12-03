@@ -52,13 +52,13 @@ test('paginaAdminCajas: forma de salida sin tunnel_id y página inválida cae a 
   assert.ok(!JSON.stringify(p).includes('TUNEL-SECRETO'))
 })
 
-test('paginaAdminCajas: muestra el tope (100 por defecto) y lo gastado hoy desde el inicio del día en Lima', async () => {
+test('paginaAdminCajas: muestra el tope (1000 por defecto) y lo gastado hoy desde el inicio del día en Lima', async () => {
   const { m, deps } = conCajas(2)
   m.cajas[1].topeDiario = 250
   m.gasto[m.cajas[1].id] = 37
   const p = await paginaAdminCajas(deps, 0)
   const porNombre = Object.fromEntries(p.cajas.map(c => [c.nombre, c]))
-  assert.equal(porNombre.c0.tope_diario, 100)
+  assert.equal(porNombre.c0.tope_diario, 1000)
   assert.equal(porNombre.c0.gastado_hoy, 0)
   assert.equal(porNombre.c1.tope_diario, 250)
   assert.equal(porNombre.c1.gastado_hoy, 37)
@@ -67,24 +67,24 @@ test('paginaAdminCajas: muestra el tope (100 por defecto) y lo gastado hoy desde
   assert.deepEqual(m.gastoConsultas[0].ids.sort(), m.cajas.map(c => c.id).sort())
 })
 
-test('fijarTopeAdmin: solo enteros de 0 a 10000', async () => {
+test('fijarTopeAdmin: solo enteros de 0 a 100000', async () => {
   const { m, deps } = conCajas(1)
   const id = m.cajas[0].id
-  for (const malo of [-1, 10001, 2.5, '5', null, undefined, NaN]) {
+  for (const malo of [-1, 100001, 2.5, '5', null, undefined, NaN]) {
     const r = await fijarTopeAdmin(deps, { cajaId: id, tope: malo })
     assert.equal(r.ok, false, String(malo))
     if (!r.ok) {
       assert.equal(r.status, 400)
-      assert.equal(r.error, 'El tope debe ser un número entero entre 0 y 10000.')
+      assert.equal(r.error, 'El tope debe ser un número entero entre 0 y 100000.')
     }
   }
   assert.equal(m.cajas[0].topeDiario, undefined)
 })
 
-test('fijarTopeAdmin: guarda el tope (también 0 y 10000) y la lista lo refleja', async () => {
+test('fijarTopeAdmin: guarda el tope (también 0 y 100000) y la lista lo refleja', async () => {
   const { m, deps } = conCajas(1)
   const id = m.cajas[0].id
-  for (const ok of [0, 10000, 150]) {
+  for (const ok of [0, 100000, 1500]) {
     assert.deepEqual(await fijarTopeAdmin(deps, { cajaId: id, tope: ok }), { ok: true })
     assert.equal((await paginaAdminCajas(deps, 0)).cajas[0].tope_diario, ok)
   }

@@ -436,7 +436,7 @@ export default function Multiplicar({ accounts, characters, goToAccounts }: { ac
           {Object.keys(hooks).length > 0 && !writing && (
             <button onClick={() => { setHooks({}); setHookMsg(null); }} disabled={running} className="btn-ghost !py-2 text-xs"><Trash2 size={13} /> Borrar ganchos</button>
           )}
-          <span className="text-xs text-mute">1 crédito cada 20 ganchos · o escríbelos tú gratis abajo <PenLine size={11} className="inline" /></span>
+          <span className="text-xs text-mute">10 créditos cada 20 ganchos · o escríbelos tú gratis abajo <PenLine size={11} className="inline" /></span>
         </div>
         {hookMsg && <p className="text-sm text-emerald-400">{hookMsg}</p>}
 

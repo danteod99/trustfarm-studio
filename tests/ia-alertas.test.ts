@@ -37,10 +37,10 @@ test('alertasCaja: avisa cambios de red y consumo fuera de lo normal; lo normal 
   assert.deepEqual(alertasCaja({ cambiosIpHoy: 0, creditosHoy: 5, mediaDiaria7d: 5 }), [])
   assert.deepEqual(alertasCaja({ cambiosIpHoy: 4, creditosHoy: 0, mediaDiaria7d: 0 }), [])
   assert.deepEqual(alertasCaja({ cambiosIpHoy: 5, creditosHoy: 0, mediaDiaria7d: 0 }), ['Cambia mucho de red'])
-  assert.deepEqual(alertasCaja({ cambiosIpHoy: 0, creditosHoy: 20, mediaDiaria7d: 6 }), ['Consumo fuera de lo normal'])
-  assert.deepEqual(alertasCaja({ cambiosIpHoy: 0, creditosHoy: 20, mediaDiaria7d: 7 }), [], 'menos de 3 veces lo normal')
-  assert.deepEqual(alertasCaja({ cambiosIpHoy: 0, creditosHoy: 19, mediaDiaria7d: 0 }), [], 'muy poco para alertar')
-  assert.equal(alertasCaja({ cambiosIpHoy: 9, creditosHoy: 50, mediaDiaria7d: 1 }).length, 2)
+  assert.deepEqual(alertasCaja({ cambiosIpHoy: 0, creditosHoy: 200, mediaDiaria7d: 60 }), ['Consumo fuera de lo normal'])
+  assert.deepEqual(alertasCaja({ cambiosIpHoy: 0, creditosHoy: 200, mediaDiaria7d: 70 }), [], 'menos de 3 veces lo normal')
+  assert.deepEqual(alertasCaja({ cambiosIpHoy: 0, creditosHoy: 199, mediaDiaria7d: 0 }), [], 'muy poco para alertar')
+  assert.equal(alertasCaja({ cambiosIpHoy: 9, creditosHoy: 500, mediaDiaria7d: 10 }).length, 2)
 })
 
 test('respuestasRestantes: con poca historia no inventa un número', () => {
@@ -82,9 +82,9 @@ test('panel: costo real, cobrado, alertas, bloqueo y tope de cada caja', async (
   const { m, deps } = entorno()
   m.cajas[0].iaBloqueada = true
   m.cajas[0].topeDiarioIa = 30
-  m.consumo.push(fila({ creditos_micro: 25_000_000, costo_microusd: 1_000_000, solicitudes: 500, cambios_ip: 6 }))
+  m.consumo.push(fila({ creditos_micro: 250_000_000, costo_microusd: 1_000_000, solicitudes: 500, cambios_ip: 6 }))
   const c = (await paginaAdminCajas(deps, 0)).cajas[0]
-  assert.equal(c.ia_creditos_mes, 25)
+  assert.equal(c.ia_creditos_mes, 250)
   assert.equal(c.ia_costo_mes_usd, 1)
   assert.equal(c.ia_bloqueada, true)
   assert.equal(c.tope_diario_ia, 30)
@@ -98,7 +98,7 @@ test('fijarIaAdmin: bloquea, desbloquea y cambia el tope, con los mismos límite
   assert.deepEqual(await fijarIaAdmin(deps, { cajaId: C1, bloqueada: false, topeIa: 40 }), { ok: true })
   assert.equal(m.cajas[0].iaBloqueada, false)
   assert.equal(m.cajas[0].topeDiarioIa, 40)
-  for (const malo of [-1, 10_001, 1.5, 'x']) {
+  for (const malo of [-1, 100_001, 1.5, 'x']) {
     const r = await fijarIaAdmin(deps, { cajaId: C1, topeIa: malo })
     assert.equal(r.ok, false, String(malo))
     if (!r.ok) assert.equal(r.status, 400)

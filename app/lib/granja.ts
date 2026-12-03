@@ -23,8 +23,9 @@ export const MAX_NOTES = 500;
 /** Videos base por lote y videos por cuenta. */
 export const MAX_BASE_VIDEOS = 5;
 export const MAX_PER_ACCOUNT = 3;
-/** Ganchos por crédito (1 crédito cada 20 ganchos, mínimo 1). */
-export const GANCHOS_POR_CREDITO = 20;
+/** Cobro de ganchos por tramos: 10 créditos (US$0.10) cada 20 ganchos o fracción, mínimo un tramo. */
+export const GANCHOS_POR_TRAMO = 20;
+export const CREDITOS_POR_TRAMO = 10;
 /** Ganchos por llamada a la API (múltiplo de 20 para que el cobro por lotes no redondee de más). */
 export const GANCHOS_POR_LOTE = 120;
 /** Videos por ZIP en lotes grandes. */
@@ -145,7 +146,7 @@ export function genericAccounts(n: number): FarmAccountInput[] {
 
 /** Créditos de un lote de ganchos. */
 export function hooksCost(count: number): number {
-  return count <= 0 ? 0 : Math.max(1, Math.ceil(count / GANCHOS_POR_CREDITO));
+  return count <= 0 ? 0 : Math.max(1, Math.ceil(count / GANCHOS_POR_TRAMO)) * CREDITOS_POR_TRAMO;
 }
 
 // ---------------------------------------------------------------- plan de variaciones

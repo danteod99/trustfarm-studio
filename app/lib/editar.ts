@@ -1,23 +1,23 @@
 // Precios y cobro de las herramientas de /editar. Lo que corre 100 % en el navegador
 // (variaciones, cortes, render) es gratis; solo se cobra lo que usa IA en el servidor.
-// 1 crédito ≈ US$0,10. Los admins no pagan.
+// 1 crédito = US$0,01 (US$1 = 100 créditos). Los admins no pagan.
 
 /** Precios en créditos (también se muestran en la UI antes de ejecutar). */
 export const EDITAR_PRECIOS = {
   /** Transcripción con Whisper (subtítulos / retomas), por video. */
-  transcripcion: 3,
+  transcripcion: 30,
   /** Detección de retomas y falsos comienzos con Claude, por video. */
-  retomas: 5,
+  retomas: 50,
   /** Revisar si el video ya trae subtítulos quemados (antes de agregar otros), por video. */
-  detectarSubs: 1,
+  detectarSubs: 10,
   /** Multiclipping: análisis del video largo y clips en la nube, por video. */
-  clips: 5,
+  clips: 50,
   /** Multiclipping + variación «Pantalla real laptop/TV» en cada clip (solo bucles; la compone el servicio de clips). */
-  clipsVariacion: 8,
+  clipsVariacion: 80,
   /** Perfil de TikTok: bajar hasta 10 videos de tu perfil (sin marca de agua), por trabajo. */
-  perfil: 3,
+  perfil: 30,
   /** Perfil de TikTok + variación «Pantalla real laptop/TV» en cada video, por trabajo. */
-  perfilVariacion: 5,
+  perfilVariacion: 50,
 } as const;
 
 /** Límite diario de trabajos de Perfil de TikTok (los admins no tienen límite). */

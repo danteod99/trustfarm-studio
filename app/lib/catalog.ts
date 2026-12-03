@@ -1,6 +1,8 @@
 // Catálogo único de modelos, precios en créditos y paquetes.
-// 1 crédito = US$0.10 al precio base (paquete Inicial). Los paquetes grandes
+// US$1 = 100 créditos (1 crédito = US$0.01) al precio base (paquete Inicial). Los paquetes grandes
 // regalan créditos extra, así que el margen mínimo se calcula con el de Agencia.
+// 2026-12: la unidad se reescaló ×10 (antes 1 crédito = US$0.10); el valor en dólares de cada
+// precio y saldo no cambió (migración supabase/18_creditos_x10.sql).
 //
 // Costos reales de proveedor (oficiales Google 2026-10-15; fal.ai por verificar
 // en la página de cada modelo antes de lanzar):
@@ -8,6 +10,9 @@
 //   Video: Gemini Omni 1.1 Flash (Veo 3.1 Preview se apagó el 2026-10-22), medido el
 //   2026-11-04: $0.10/s 720p · $0.15/s 1080p (con audio). Lite y Fast usan el mismo modelo.
 //   Qwen-Image (fal) ~$0.02/img · Wan 2.2 A14B (fal) ~$0.40 por clip 720p de 5 s
+
+/** Créditos por dólar al precio base (la base de datos guarda esta unidad en ai_creditos_unidad). */
+export const CREDITOS_POR_USD = 100;
 
 export type Kind = "image" | "video";
 export type Provider = "gemini-image" | "veo" | "fal" | "local" | "runpod";
@@ -72,7 +77,7 @@ export const MODELS: ModelDef[] = [
     tagline: "Rápido y fotorrealista. Ideal para anuncios y producto.",
     providerModel: "gemini-3.1-flash-image",
     aspects: ["1:1", "9:16", "16:9"],
-    credits: 3,
+    credits: 30,
     acceptsImage: true,
   },
   {
@@ -85,7 +90,7 @@ export const MODELS: ModelDef[] = [
     tagline: "Nuestra máxima calidad, con texto legible dentro de la imagen.",
     providerModel: "gemini-3-pro-image",
     aspects: ["1:1", "9:16", "16:9"],
-    credits: 4,
+    credits: 40,
     acceptsImage: true,
     badge: "Calidad",
   },
@@ -99,7 +104,7 @@ export const MODELS: ModelDef[] = [
     tagline: "El más económico. Bueno para volumen y texto en la imagen.",
     providerModel: "fal-ai/qwen-image",
     aspects: ["1:1", "9:16", "16:9"],
-    credits: 1,
+    credits: 10,
     acceptsImage: true,
     badge: "Económico",
     localCapable: true,
@@ -115,7 +120,7 @@ export const MODELS: ModelDef[] = [
     tagline: "Fotos realistas en segundos al menor costo.",
     providerModel: "z_image_turbo",
     aspects: ["1:1", "9:16", "16:9"],
-    credits: 1,
+    credits: 10,
     acceptsImage: false,
     badge: "Económico",
     localCapable: true,
@@ -133,7 +138,7 @@ export const MODELS: ModelDef[] = [
     aspects: ["9:16", "16:9"],
     durations: [4, 6, 8],
     resolutions: ["720p", "1080p"],
-    credits: { "720p": 1.5, "1080p": 2.25 },
+    credits: { "720p": 15, "1080p": 22.5 },
     acceptsImage: true,
     badge: "Económico",
   },
@@ -149,7 +154,7 @@ export const MODELS: ModelDef[] = [
     aspects: ["9:16", "16:9"],
     durations: [4, 6, 8],
     resolutions: ["720p", "1080p"],
-    credits: { "720p": 2.25, "1080p": 2.75 },
+    credits: { "720p": 22.5, "1080p": 27.5 },
     acceptsImage: true,
     badge: "Calidad",
   },
@@ -169,7 +174,7 @@ export const MODELS: ModelDef[] = [
     aspects: ["9:16", "16:9", "1:1"],
     durations: [5],
     resolutions: ["480p", "720p"],
-    credits: { "480p": 1.2, "720p": 2 },
+    credits: { "480p": 12, "720p": 20 },
     acceptsImage: true,
     localCapable: true,
     cloud: true,
@@ -188,7 +193,7 @@ MODELS.push(
     tagline: "Texto perfecto dentro de la imagen y personajes con foto de referencia.",
     providerModel: "qwen_image_2.1_bf16",
     aspects: ["1:1", "9:16", "16:9"],
-    credits: 4,
+    credits: 40,
     acceptsImage: true,
     badge: "Calidad",
     cloud: true,
@@ -205,7 +210,7 @@ MODELS.push(
     aspects: ["9:16", "16:9", "1:1"],
     durations: [5],
     resolutions: ["480p", "720p"],
-    credits: { "480p": 1.2, "720p": 2 },
+    credits: { "480p": 12, "720p": 20 },
     acceptsImage: true,
     cloud: true,
   },
@@ -221,7 +226,7 @@ MODELS.push(
     aspects: ["9:16", "16:9", "1:1"],
     durations: [5, 8],
     resolutions: ["720p", "1080p"],
-    credits: { "720p": 2, "1080p": 3 },
+    credits: { "720p": 20, "1080p": 30 },
     acceptsImage: true,
     badge: "Con audio",
     cloud: true,
@@ -255,6 +260,11 @@ export function validOptions(m: ModelDef, o: GenOptions): string | null {
   return null;
 }
 
+/**
+ * Costo en créditos enteros. En video el precio por segundo puede tener medio crédito (p. ej. 22.5):
+ * el total se redondea hacia arriba al crédito (US$0.01). Con la unidad vieja (US$0.10) el redondeo
+ * subía hasta 0.9 crédito; ahora a lo sumo 0.5 crédito = medio centavo.
+ */
 export function creditCost(m: ModelDef, o: GenOptions): number {
   if (typeof m.credits === "number") return m.credits;
   const perSec = m.credits[o.resolution ?? "720p"] ?? 0;
@@ -271,20 +281,20 @@ export interface Pack {
 }
 
 export const PACKS: Pack[] = [
-  { id: "inicial", name: "Inicial", credits: 100, priceUsd: 10 },
-  { id: "creador", name: "Creador", credits: 275, priceUsd: 25, bonus: "+10 %" },
-  { id: "estudio", name: "Estudio", credits: 600, priceUsd: 50, bonus: "+20 %", popular: true },
-  { id: "agencia", name: "Agencia", credits: 1300, priceUsd: 100, bonus: "+30 %" },
+  { id: "inicial", name: "Inicial", credits: 1000, priceUsd: 10 },
+  { id: "creador", name: "Creador", credits: 2750, priceUsd: 25, bonus: "+10 %" },
+  { id: "estudio", name: "Estudio", credits: 6000, priceUsd: 50, bonus: "+20 %", popular: true },
+  { id: "agencia", name: "Agencia", credits: 13000, priceUsd: 100, bonus: "+30 %" },
 ];
 
 /**
- * Oferta de entrada de anuncios: $1 por 10 créditos. NO va en PACKS (no se muestra en las páginas ni
+ * Oferta de entrada de anuncios: $1 por 100 créditos. NO va en PACKS (no se muestra en las páginas ni
  * baja el "desde"): se compra solo desde /creditos?oferta=1. Una por usuario y por tarjeta (ver pack-prueba.ts).
  */
-export const PACK_PRUEBA: Pack = { id: "prueba", name: "Prueba", credits: 10, priceUsd: 1 };
+export const PACK_PRUEBA: Pack = { id: "prueba", name: "Prueba", credits: 100, priceUsd: 1 };
 
 /** Plan mensual (Stripe Billing, precio STRIPE_SUB_PRICE_ID). Los créditos se acumulan como los de los paquetes. */
-export const PLAN = { id: "mensual", name: "Plan mensual", priceUsd: 20, credits: 260, bonus: "+30 %" } as const;
+export const PLAN = { id: "mensual", name: "Plan mensual", priceUsd: 20, credits: 2600, bonus: "+30 %" } as const;
 
 export function getPack(id: string): Pack | undefined {
   return id === PACK_PRUEBA.id ? PACK_PRUEBA : PACKS.find((p) => p.id === id);

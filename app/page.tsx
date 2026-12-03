@@ -13,7 +13,7 @@ import {
   UserRound,
   Wand2,
 } from "lucide-react";
-import { MODELS, PACKS, PLAN, creditCost } from "@/app/lib/catalog";
+import { MODELS, PACKS, PLAN, creditCost, getModel } from "@/app/lib/catalog";
 import { BRAND } from "@/app/lib/brand";
 import { BRAINROT, GTA6, MARQUEE, SHOW, type Showcase } from "@/app/lib/showcase";
 import ParticleGlobe from "@/app/components/ParticleGlobe";
@@ -25,6 +25,11 @@ import StarBorder from "@/app/components/fx/StarBorder";
 import ElectricBorder from "@/app/components/fx/ElectricBorder";
 import DecryptedText from "@/app/components/fx/DecryptedText";
 import { ideasPublicas } from "@/app/lib/ideas-servidor";
+
+// Equivalencias de los paquetes, sacadas del catálogo (no números sueltos).
+const C_VOZ_5S = creditCost(getModel("ltx-25")!, { aspect: "9:16", duration: 5, resolution: "720p" });
+const C_FOTO_PLUS = creditCost(getModel("nano-banana-2")!, { aspect: "1:1" });
+const C_FOTO_FLASH = creditCost(getModel("z-image")!, { aspect: "1:1" });
 
 function exampleCost(id: string) {
   const m = MODELS.find((x) => x.id === id)!;
@@ -40,7 +45,7 @@ function exampleCost(id: string) {
 const FAQ = [
   {
     q: "¿Cómo funcionan los créditos?",
-    a: "Te suscribes al plan mensual (US$20, 260 créditos cada mes) o compras un paquete suelto. Cada generación descuenta créditos según el modelo, la duración y la resolución.",
+    a: `Te suscribes al plan mensual (US$${PLAN.priceUsd}, ${PLAN.credits} créditos cada mes; US$1 = 100 créditos) o compras un paquete suelto. Cada generación descuenta créditos según el modelo, la duración y la resolución.`,
   },
   {
     q: "¿Qué pasa si una generación falla?",
@@ -428,8 +433,8 @@ export default async function Home() {
                 <span className="text-lg font-medium text-mute"> / mes</span>
               </p>
               <p className="mt-2 text-mute">
-                {PLAN.credits} créditos cada mes <span className="text-brand-2">({PLAN.bonus})</span>: ≈ {Math.floor(PLAN.credits / 10)} videos con
-                voz o ≈ {PLAN.credits} imágenes Trust Foto Flash. Se acumulan, no vencen y cancelas cuando quieras.
+                {PLAN.credits} créditos cada mes <span className="text-brand-2">({PLAN.bonus})</span>: ≈ {Math.floor(PLAN.credits / C_VOZ_5S)} videos con
+                voz o ≈ {Math.floor(PLAN.credits / C_FOTO_FLASH)} imágenes Trust Foto Flash. Se acumulan, no vencen y cancelas cuando quieras.
               </p>
             </div>
             <Link href="/entrar?modo=registro&next=/creditos" className="btn-primary !px-8 !py-3 text-base">
@@ -453,9 +458,9 @@ export default async function Home() {
                   {p.credits.toLocaleString("es")} créditos {p.bonus && <span className="text-brand-2">({p.bonus})</span>}
                 </p>
                 <ul className="mt-5 flex-1 space-y-1.5 text-sm text-mute">
-                  <li>≈ {Math.floor(p.credits / 10)} videos con voz de 5 s</li>
-                  <li>≈ {Math.floor(p.credits / 3)} imágenes Trust Foto Plus</li>
-                  <li>≈ {p.credits} imágenes Trust Foto Flash</li>
+                  <li>≈ {Math.floor(p.credits / C_VOZ_5S)} videos con voz de 5 s</li>
+                  <li>≈ {Math.floor(p.credits / C_FOTO_PLUS)} imágenes Trust Foto Plus</li>
+                  <li>≈ {Math.floor(p.credits / C_FOTO_FLASH)} imágenes Trust Foto Flash</li>
                 </ul>
                 <Link href="/entrar?modo=registro&next=/creditos" className={`mt-6 ${p.popular ? "btn-primary" : "btn-ghost"}`}>
                   Comprar

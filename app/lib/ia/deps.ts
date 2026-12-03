@@ -1,7 +1,7 @@
 // Dependencias reales de la pasarela, perezosas (dentro de la petición) para que `next build` no falle sin variables de entorno.
 import Anthropic from '@anthropic-ai/sdk'
 import { isAdminEmail } from '../auth'
-import { getBalance } from '../credits'
+import { getBalance, unidadCreditosLista } from '../credits'
 import { depsReales } from '../cajas/deps'
 import { supabaseAdmin } from '../supabase/admin'
 import { TOPE_DIARIO_POR_DEFECTO } from '../cajas/estudio-tope'
@@ -26,7 +26,7 @@ export function depsIAReales(): DepsIA | null {
       async estadoCaja(cajaId) {
         const { data, error } = await db().from('cajas').select('ia_bloqueada, tope_diario_ia, tope_diario').eq('id', cajaId).maybeSingle()
         if (error || !data) throw new Error('No se pudo leer la caja.')
-        return { bloqueada: data.ia_bloqueada === true, topeIa: data.tope_diario_ia ?? 100, tope: data.tope_diario ?? TOPE_DIARIO_POR_DEFECTO }
+        return { bloqueada: data.ia_bloqueada === true, topeIa: data.tope_diario_ia ?? 1000, tope: data.tope_diario ?? TOPE_DIARIO_POR_DEFECTO }
       },
       saldo: getBalance,
       async gastoIaHoy(cajaId, dia, modelo) {
@@ -40,6 +40,8 @@ export function depsIAReales(): DepsIA | null {
         return Number(data) || 0
       },
       async registrar(r) {
+        // Los microcréditos ya vienen en la unidad nueva: no registrar contra saldos viejos (ver credits.ts).
+        if (!(await unidadCreditosLista())) throw new Error('Créditos en mantenimiento.')
         const { data, error } = await db().rpc('caja_ia_registrar', {
           p_caja: r.cajaId, p_user: r.userId, p_dia: r.dia, p_modelo: r.modelo,
           p_entrada: r.entrada, p_salida: r.salida, p_cache_lectura: r.cacheLectura, p_cache_escritura: r.cacheEscritura,
