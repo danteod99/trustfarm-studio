@@ -60,7 +60,7 @@ const USOS = [
     num: FOTOS,
     unidad: FOTOS === 1 ? "imagen con IA" : "imágenes con IA",
     texto: `Fotos realistas en segundos con ${FOTO.name}: personajes, escenas y portadas.`,
-    costo: `${COSTO_FOTO} crédito por imagen`,
+    costo: `${COSTO_FOTO} crédito${COSTO_FOTO === 1 ? "" : "s"} por imagen`,
     color: "from-fuchsia-400 to-pink-500",
   },
   {
