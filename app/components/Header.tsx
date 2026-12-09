@@ -2,6 +2,7 @@ import Link from "next/link";
 import Logo from "@/app/components/Logo";
 import { getUser, isAdminEmail } from "@/app/lib/auth";
 import { getBalance } from "@/app/lib/credits";
+import { acreditarMesesPro } from "@/app/lib/pro";
 import { paginaVisible } from "@/app/lib/minipc";
 import { ChevronDown, Coins, CircleUserRound, CreditCard, Images, KeyRound, Lightbulb, LogOut, Menu, Settings, ShieldCheck } from "lucide-react";
 import SaldoCreditos from "@/app/components/SaldoCreditos";
@@ -9,6 +10,8 @@ import CerrarMenus from "@/app/components/CerrarMenus";
 
 export default async function Header() {
   const user = await getUser();
+  // Pro: acredita los créditos del mes si faltan (idempotente; no hace nada si no es Pro o ya se acreditó).
+  if (user) await acreditarMesesPro(user);
   const balance = user ? await getBalance(user.id) : 0;
   const minipcVisible = paginaVisible({ NEXT_PUBLIC_MINIPC_VISIBLE: process.env.NEXT_PUBLIC_MINIPC_VISIBLE });
   const grupos: { titulo: string; items: string[][] }[] = [
@@ -17,6 +20,7 @@ export default async function Header() {
       titulo: "Granjas",
       items: [
         ["/granja", "Modo Granja"],
+        ["/crm", "CRM de videos · Pro"],
         ["/cajas", "Mis cajas"],
         ...(minipcVisible ? [["/minipc", "Mini PC"]] : []),
         ["/granjas", "Qué son"],
