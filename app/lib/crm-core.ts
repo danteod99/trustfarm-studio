@@ -1,4 +1,4 @@
-// CRM de videos (editor → granja): reglas puras compartidas por /crm y sus rutas API.
+// Revisar y enviar (Editar, editor → granja): reglas puras compartidas por /editar/revisar y sus rutas API.
 // Sin DOM ni Supabase: se prueban con node --test (tests/crm.test.ts).
 
 import type { Network } from "./granja.ts";
@@ -146,7 +146,7 @@ export function filtrarCuentas(ids: unknown, cuentas: CuentaMin[], personaId: st
 export const refEntrega = (videoId: string, envio: number) => `crm-${videoId}-${envio}`;
 
 /** Nombre del bucle web de una persona (lo ve el operador en TrustFarm Desktop). */
-export const nombreBucle = (persona: string) => `CRM · ${persona}`.slice(0, 80);
+export const nombreBucle = (persona: string) => `Studio · ${persona}`.slice(0, 80);
 
 /**
  * Texto que va en el .txt de la entrega: el caption tal cual (lo publica el script del desktop).

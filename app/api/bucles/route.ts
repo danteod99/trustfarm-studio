@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   const tool = new URL(req.url).searchParams.get("tool");
   const db = supabaseAdmin();
   let q = db.from("tool_loops").select("*").eq("owner", user.id).order("created_at", { ascending: false });
-  // Los bucles 'editor' (CRM de videos, una persona = un bucle) no se muestran aquí: se manejan en /crm.
+  // Los bucles 'editor' (Editar → Revisar y enviar, una persona = un bucle) no se muestran aquí: se manejan en /editar/revisar.
   q = tool && TOOLS.includes(tool as Tool) ? q.eq("tool", tool) : q.in("tool", TOOLS);
   const { data: loops, error } = await q;
   // Migración sin aplicar todavía: la UI muestra "no disponible" en vez de romperse.

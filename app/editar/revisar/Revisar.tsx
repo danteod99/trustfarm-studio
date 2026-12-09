@@ -1,18 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Clapperboard, Crown, Loader2, MessageCircle, UserRoundCog, Users } from "lucide-react";
-import Videos from "@/app/crm/Videos";
-import Personas from "@/app/crm/Personas";
-import Equipo from "@/app/crm/Equipo";
-import { crmFetch, type Cuenta, type Espacio, type Persona } from "@/app/crm/tipos";
+import Videos from "@/app/editar/revisar/Videos";
+import Personas from "@/app/editar/revisar/Personas";
+import Equipo from "@/app/editar/revisar/Equipo";
+import { crmFetch, type Cuenta, type Espacio, type Persona } from "@/app/editar/revisar/tipos";
 
 type Tab = "videos" | "personas" | "equipo";
-const LS_ESPACIO = "crm.espacio";
+const LS_ESPACIO = "crm.espacio"; // clave vieja: conserva la granja elegida
 
-// CRM de videos: el editor sube videos por persona, los revisa como se verían en TikTok / Instagram / Facebook /
+// Revisar y enviar (Editar): el editor sube videos por persona, los revisa como se verían en TikTok / Instagram / Facebook /
 // YouTube Shorts y al aprobarlos se envían a la granja (TrustFarm Desktop del dueño los recoge).
-export default function Crm() {
+export default function Revisar() {
   const [espacios, setEspacios] = useState<Espacio[] | null>(null);
   const [espacio, setEspacio] = useState<string>("");
   const [tab, setTab] = useState<Tab>("videos");
@@ -26,7 +27,7 @@ export default function Crm() {
     fetch("/api/crm/espacios", { cache: "no-store" })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) { if (d.missingTable) setFaltaSql(true); throw new Error(d.error || "No se pudo cargar el CRM."); }
+        if (!r.ok) { if (d.missingTable) setFaltaSql(true); throw new Error(d.error || "No se pudo cargar."); }
         const lista = (d.espacios ?? []) as Espacio[];
         setEspacios(lista);
         if (!lista.length) setSinPro({ whatsapp: d.whatsapp, editor: false });
@@ -76,7 +77,7 @@ export default function Crm() {
     <>
       {faltaSql && (
         <div className="card mb-5 border-amber-400/50 bg-amber-400/5 p-4 text-sm text-amber-200">
-          <b>El CRM aún no está activado</b> en esta instalación: falta correr <code>supabase/19_crm_editor.sql</code> en la base de datos.
+          <b>Revisar y enviar aún no está activado</b> en esta instalación: falta correr <code>supabase/19_crm_editor.sql</code> en la base de datos.
         </div>
       )}
       {error && !faltaSql && <div className="card mb-5 border-red-500/50 bg-red-500/5 p-4 text-sm text-red-300">{error}</div>}
@@ -91,19 +92,19 @@ export default function Crm() {
         <p className="mt-8 text-sm text-mute"><Loader2 size={14} className="mr-2 inline animate-spin" />Cargando…</p>
       ) : !espacio || faltaSql || sinPro ? (
         <div className="mx-auto max-w-3xl">
-          <p className="eyebrow">Editor → granja</p>
-          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">CRM de videos</h1>
+          <Link href="/editar" className="eyebrow hover:underline">← Editar</Link>
+          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Revisar y enviar a la granja</h1>
           <div className="mt-6">{avisos}</div>
           {sinPro && <TarjetaPro whatsapp={sinPro.whatsapp} editor={sinPro.editor} />}
         </div>
       ) : (
         <div className="lg:grid lg:grid-cols-[230px_1fr] lg:gap-8">
-          {/* Menú del CRM: columna a la izquierda en pantallas grandes; fila deslizable arriba en celular. */}
+          {/* Menú de la herramienta: columna a la izquierda en pantallas grandes; fila deslizable arriba en celular. */}
           <aside className="mb-6 lg:mb-0">
             <div className="lg:sticky lg:top-24 lg:space-y-5">
               <div className="hidden lg:block">
-                <p className="eyebrow">Editor → granja</p>
-                <p className="mt-1 text-lg font-bold">CRM de videos</p>
+                <Link href="/editar" className="eyebrow hover:underline">← Editar</Link>
+                <p className="mt-1 text-lg font-bold">Revisar y enviar</p>
               </div>
 
               {espacios.length > 1 ? (

@@ -8,7 +8,7 @@ import { supabaseAdmin } from "@/app/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 
 async function mio(id: string, userId: string): Promise<ToolLoop | null> {
-  const { data } = await supabaseAdmin().from("tool_loops").select("*").eq("id", id).eq("owner", userId).neq("tool", "editor").maybeSingle(); // los del CRM se manejan en /crm
+  const { data } = await supabaseAdmin().from("tool_loops").select("*").eq("id", id).eq("owner", userId).neq("tool", "editor").maybeSingle(); // los de «Revisar y enviar» se manejan en /editar/revisar
   return (data as ToolLoop) ?? null;
 }
 

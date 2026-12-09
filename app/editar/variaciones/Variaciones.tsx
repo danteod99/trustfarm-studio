@@ -390,22 +390,33 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
           {results.map((v) => (
             <div key={v.source} className="mb-4">
               <p className="mb-2 text-xs font-semibold text-mute">{v.source}</p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5">
+              {/* Cada versión se ve antes de descargarla: así se revisa cuál vale la pena. */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {v.items.map((it) => {
                   const label = it.name.match(/_v(\d+)(?:_[^.]*)?\.mp4$/)?.[1];
-                  const inner = (
-                    <>
-                      <span className="text-xs font-semibold">Versión {label ?? ""}</span>
-                      <span className="flex items-center justify-between text-[11px] text-mute">
-                        {it.size}
-                        {it.saved ? <CheckCircle2 size={13} className="text-emerald-400" /> : <Download size={13} className="text-brand-2" />}
-                      </span>
-                    </>
-                  );
-                  return it.saved ? (
-                    <div key={it.name} title="Guardado en tu carpeta" className="flex flex-col gap-1 rounded-xl border border-line bg-panel-2 p-3">{inner}</div>
-                  ) : (
-                    <a key={it.name} href={it.url} download={it.name} className="flex flex-col gap-1 rounded-xl border border-line bg-panel-2 p-3 transition hover:border-brand">{inner}</a>
+                  return (
+                    <div key={it.name} className="flex flex-col overflow-hidden rounded-xl border border-line bg-panel-2">
+                      {it.url ? (
+                        <video src={it.url} controls playsInline preload="metadata" className="aspect-[9/16] w-full bg-black object-contain" />
+                      ) : (
+                        <div className="grid aspect-[9/16] w-full place-items-center bg-black/40 p-3 text-center text-[11px] text-mute">
+                          Guardado en tu carpeta · ábrelo desde ahí
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between gap-2 p-2.5">
+                        <span className="flex flex-col">
+                          <span className="text-xs font-semibold">Versión {label ?? ""}</span>
+                          <span className="text-[11px] text-mute">{it.size}</span>
+                        </span>
+                        {it.saved ? (
+                          <span title="Guardado en tu carpeta"><CheckCircle2 size={16} className="text-emerald-400" /></span>
+                        ) : (
+                          <a href={it.url} download={it.name} title="Descargar esta versión" className="btn-ghost !px-2.5 !py-1.5 text-xs">
+                            <Download size={13} /> Descargar
+                          </a>
+                        )}
+                      </div>
+                    </div>
                   );
                 })}
               </div>

@@ -67,7 +67,7 @@ export const SIN_PRO = (editor = false) =>
     {
       error: editor
         ? "La granja que te invitó ya no tiene TrustFarm Studio Pro. Pídele al dueño que lo renueve."
-        : "El CRM de videos es parte de TrustFarm Studio Pro. Consulta el precio y actívalo por WhatsApp.",
+        : "Revisar y enviar a la granja es parte de TrustFarm Studio Pro. Consulta el precio y actívalo por WhatsApp.",
       sinPro: true,
       whatsapp: PRO_WHATSAPP_URL,
     },

@@ -41,7 +41,7 @@ function ProControl({ c, onCambio }: { c: Cliente; onCambio: (pro: Cliente["pro"
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const enviar = async (accion: "activar" | "quitar") => {
-    if (accion === "quitar" && !confirm(`¿Quitar Pro a ${c.email}? Pierde el CRM y sus editores al instante.`)) return;
+    if (accion === "quitar" && !confirm(`¿Quitar Pro a ${c.email}? Pierde «Revisar y enviar» y sus editores al instante.`)) return;
     setBusy(true); setMsg(null);
     const r = await fetch("/api/admin/pro", {
       method: "POST",

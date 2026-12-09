@@ -5,7 +5,7 @@ import { Loader2, Plus, Trash2, UserPlus, X } from "lucide-react";
 import { ErrorBox } from "@/app/editar/ToolHeader";
 import { NETWORKS, type Network } from "@/app/lib/granja";
 import { RED_CRM } from "@/app/lib/crm-core";
-import { crmFetch, type Cuenta, type Persona } from "@/app/crm/tipos";
+import { crmFetch, type Cuenta, type Persona } from "@/app/editar/revisar/tipos";
 
 interface Props { espacio: string; personas: Persona[]; cuentas: Cuenta[]; recargar: () => Promise<void> }
 

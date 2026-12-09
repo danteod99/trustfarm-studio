@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Check, Eye, LayoutGrid, Loader2, RotateCcw, Send, Trash2, X } from "lucide-react";
-import Telefono from "@/app/crm/Telefono";
+import Telefono from "@/app/editar/revisar/Telefono";
 import type { Network } from "@/app/lib/granja";
 import {
   ENTREGA_LABEL, ESTADO_LABEL, MAX_CAPTION, MAX_TITULO, RED_CRM, cuentaParaVista, handleDeNombre, redesDeVista,
 } from "@/app/lib/crm-core";
-import { crmFetch, fmtFecha, fmtMB, type Cuenta, type Persona, type Video } from "@/app/crm/tipos";
+import { crmFetch, fmtFecha, fmtMB, type Cuenta, type Persona, type Video } from "@/app/editar/revisar/tipos";
 
 interface Props {
   espacio: string;

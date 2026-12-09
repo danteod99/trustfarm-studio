@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clapperboard, Copy, Film, Radio, Scissors, UserRound } from "lucide-react";
+import { Clapperboard, Copy, Crown, Film, Radio, Scissors, Send, UserRound } from "lucide-react";
 import SpotlightCard from "@/app/components/fx/SpotlightCard";
 import { EDITAR_PRECIOS } from "@/app/lib/editar";
 import { EN_VIVO_CREDITOS } from "@/app/lib/en-vivo";
@@ -55,6 +55,15 @@ const TOOLS = [
     price: "Gratis · corre en tu computadora",
     extra: "Hasta 30 escenas · ajusta solo los tamaños distintos",
   },
+  {
+    href: "/editar/revisar",
+    icon: <Send size={20} />,
+    title: "Revisar y enviar a la granja",
+    text: "Tu editor sube los videos de cada persona, los ve como se verían en TikTok, Instagram, Facebook y YouTube Shorts, y los aprueba o desaprueba. Lo aprobado llega solo a tu granja con TrustFarm Desktop. Organiza tus personas y sus cuentas, e invita a tu equipo de edición.",
+    price: "Incluido en TrustFarm Studio Pro",
+    extra: "Editores invitados sin costo extra · consulta Pro por WhatsApp",
+    pro: true,
+  },
 ];
 
 export default function EditarPage() {
@@ -70,7 +79,14 @@ export default function EditarPage() {
           <Link key={t.href} href={t.href} className="group block">
             <SpotlightCard spotlightColor="rgba(34, 211, 238, 0.22)" className="flex h-full flex-col !rounded-2xl !p-6">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-brand/40 bg-brand/10 text-brand-2">{t.icon}</div>
-              <h2 className="mt-4 text-lg font-semibold">{t.title}</h2>
+              <h2 className="mt-4 flex items-center gap-2 text-lg font-semibold">
+                {t.title}
+                {"pro" in t && t.pro && (
+                  <span className="flex items-center gap-1 rounded-md border border-sky-400/40 bg-sky-400/15 px-1.5 py-0.5 text-[11px] font-semibold text-sky-300">
+                    <Crown size={11} /> Pro
+                  </span>
+                )}
+              </h2>
               <p className="mt-2 flex-1 text-sm text-mute">{t.text}</p>
               <p className="mt-4 text-sm font-semibold text-brand-2">{t.price}</p>
               <p className="mt-1 text-xs text-mute">{t.extra}</p>

@@ -1,5 +1,5 @@
 // TrustFarm Studio Pro: plan que se cotiza por WhatsApp y el admin activa a mano (sin Stripe, sin precio publicado).
-// Incluye lo del Plan mensual (créditos cada mes) + el CRM de videos con editores invitados.
+// Incluye lo del Plan mensual (créditos cada mes) + «Revisar y enviar» (Editar) con editores invitados.
 // Estado en auth.users.app_metadata.studio_pro (solo lo escribe el servidor). Reglas puras: tests/pro.test.ts.
 
 import { PLAN } from "./catalog.ts";
@@ -22,7 +22,7 @@ export const PRO_MESES = [1, 3, 6, 12, null] as const;
 /** Como mucho se ponen al día estos meses de golpe (si alguien no entró en mucho tiempo). */
 export const MAX_MESES_ATRASADOS = 12;
 
-export const PRO_WHATSAPP_TEXTO = "Hola, quiero activar TrustFarm Studio Pro (CRM de videos con editores).";
+export const PRO_WHATSAPP_TEXTO = "Hola, quiero activar TrustFarm Studio Pro (revisar y enviar videos a la granja con mi equipo).";
 
 export function readPro(appMetadata: unknown): StudioPro | null {
   const p = (appMetadata as { studio_pro?: Partial<StudioPro> } | null)?.studio_pro;

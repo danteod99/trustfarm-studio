@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/app/lib/supabase/admin";
 import { captionEntrega, nombreBucle, refEntrega, type Rol } from "@/app/lib/crm-core";
 import { esPro, ownerEsPro } from "@/app/lib/pro";
 
-// CRM de videos: acceso a Supabase (supabase/19_crm_editor.sql). Solo servidor (service role).
+// Revisar y enviar (Editar): acceso a Supabase (supabase/19_crm_editor.sql). Solo servidor (service role).
 // Un «espacio» es la granja de un dueño (owner = su user id). El dueño y sus editores activos trabajan en él.
 
 export const db = () => supabaseAdmin();
@@ -12,7 +12,7 @@ export const db = () => supabaseAdmin();
 /** Columnas de editor_videos que ve la UI. */
 export const VIDEO_COLS = "id, owner, uploaded_by, uploader_email, persona_id, account_ids, titulo, caption, storage_path, content_type, bytes, status, review_note, reviewer_email, reviewed_at, delivery_id, envios, created_at, updated_at";
 
-/** `pro`: el dueño de la granja tiene TrustFarm Studio Pro (sin Pro el CRM responde 402). */
+/** `pro`: el dueño de la granja tiene TrustFarm Studio Pro (sin Pro la herramienta responde 402). */
 export interface Espacio { owner: string; rol: Rol; email: string; pro: boolean }
 
 const FALTA_SQL = /farm_personas|farm_team|editor_videos|persona_id/;
@@ -26,7 +26,7 @@ export function faltaSql(err: { code?: string; message?: string } | null | undef
 }
 
 export const FALTA_SQL_RESP = () =>
-  Response.json({ error: "El CRM aún no está activado: falta correr supabase/19_crm_editor.sql en la base de datos.", missingTable: true }, { status: 503 });
+  Response.json({ error: "Revisar y enviar aún no está activado: falta correr supabase/19_crm_editor.sql en la base de datos.", missingTable: true }, { status: 503 });
 
 export const NO_ESPACIO = () => Response.json({ error: "No tienes acceso a esta granja." }, { status: 403 });
 

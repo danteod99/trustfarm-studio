@@ -6,7 +6,7 @@ import { ErrorBox } from "@/app/editar/ToolHeader";
 
 interface Miembro { id: string; email: string; status: "invited" | "active"; created_at: string; accepted_at: string | null }
 
-// Equipo de mi granja: invito editores por correo. Entran a trustfarm.online con ese correo y ven mi CRM.
+// Equipo de mi granja: invito editores por correo. Entran a trustfarm.online con ese correo y ven mis videos y personas.
 export default function Equipo() {
   const [equipo, setEquipo] = useState<Miembro[] | null>(null);
   const [email, setEmail] = useState("");
@@ -29,13 +29,13 @@ export default function Equipo() {
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) { setError(d.error || "No se pudo invitar."); return; }
-    setMsg(d.nuevo ? `Listo. Pídele a ${email.trim()} que entre a trustfarm.online con ese correo y abra «CRM de videos».` : "Ese correo ya estaba en tu equipo.");
+    setMsg(d.nuevo ? `Listo. Pídele a ${email.trim()} que entre a trustfarm.online con ese correo y abra Editar → Revisar y enviar.` : "Ese correo ya estaba en tu equipo.");
     setEmail("");
     cargar();
   };
 
   const quitar = async (m: Miembro) => {
-    if (!confirm(`¿Quitar a ${m.email}? Deja de ver tu CRM al instante.`)) return;
+    if (!confirm(`¿Quitar a ${m.email}? Deja de ver tus videos y personas al instante.`)) return;
     const r = await fetch(`/api/crm/equipo/${m.id}`, { method: "DELETE" });
     if (r.ok) cargar(); else setError("No se pudo quitar.");
   };
