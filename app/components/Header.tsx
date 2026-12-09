@@ -20,7 +20,6 @@ export default async function Header() {
       titulo: "Granjas",
       items: [
         ["/granja", "Modo Granja"],
-        ["/crm", "CRM de videos · Pro"],
         ["/cajas", "Mis cajas"],
         ...(minipcVisible ? [["/minipc", "Mini PC"]] : []),
         ["/granjas", "Qué son"],

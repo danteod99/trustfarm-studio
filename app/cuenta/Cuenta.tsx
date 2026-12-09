@@ -175,8 +175,8 @@ export default function Cuenta({ email, desde, conGoogle, conClave, saldo, plan,
           </p>
           {pro && (
             <p className="mt-2 text-sm">
-              <b className="text-sky-300">TrustFarm Studio Pro</b> activo{pro.hasta ? ` hasta el ${fecha(pro.hasta)}` : ""}: CRM de videos con editores y créditos cada mes.{" "}
-              <Link href="/crm" className="text-brand-2 hover:underline">Abrir CRM</Link>
+              <b className="text-sky-300">TrustFarm Studio Pro</b> activo{pro.hasta ? ` hasta el ${fecha(pro.hasta)}` : ""}: revisar y enviar videos a la granja con tu equipo, y créditos cada mes.{" "}
+              <Link href="/editar/revisar" className="text-brand-2 hover:underline">Abrir</Link>
             </p>
           )}
         </Seccion>

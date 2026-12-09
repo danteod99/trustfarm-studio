@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, Loader2, RefreshCw, Upload, X, XCircle } from "lucide-react";
 import { ErrorBox } from "@/app/editar/ToolHeader";
-import Vista from "@/app/crm/Vista";
+import Vista from "@/app/editar/revisar/Vista";
 import { ENTREGA_LABEL, ESTADO_LABEL, MAX_CAPTION, MAX_VIDEO_MB, RED_CRM, VIDEO_MIME, type EstadoVideo } from "@/app/lib/crm-core";
-import { crmFetch, fmtFecha, fmtMB, type Cuenta, type Persona, type Video } from "@/app/crm/tipos";
+import { crmFetch, fmtFecha, fmtMB, type Cuenta, type Persona, type Video } from "@/app/editar/revisar/tipos";
 
 interface Props { espacio: string; personas: Persona[]; cuentas: Cuenta[]; irAPersonas: () => void }
 interface Subida { nombre: string; pct: number; error?: string; listo?: boolean }
