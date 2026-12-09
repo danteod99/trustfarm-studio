@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Loader2, Plus, Trash2, UserPlus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Loader2, Palette, Plus, Trash2, UserPlus, X } from "lucide-react";
 import { ErrorBox } from "@/app/editar/ToolHeader";
 import { NETWORKS, type Network } from "@/app/lib/granja";
 import { RED_CRM } from "@/app/lib/crm-core";
 import { crmFetch, type Cuenta, type Persona } from "@/app/editar/revisar/tipos";
+import EditorPlantilla from "@/app/editar/por-cuenta/EditorPlantilla";
+import { Puntos } from "@/app/editar/por-cuenta/Muestra";
+import { plantillaPorDefecto, type Plantilla } from "@/app/lib/plantillas";
 
 interface Props { espacio: string; personas: Persona[]; cuentas: Cuenta[]; recargar: () => Promise<void> }
 
@@ -15,6 +18,12 @@ export default function Personas({ espacio, personas, cuentas, recargar }: Props
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sinPersona = cuentas.filter((c) => !c.persona_id);
+  const [plantillas, setPlantillas] = useState<Record<string, Plantilla>>({});
+  const [editando, setEditando] = useState<Cuenta | null>(null);
+  useEffect(() => {
+    crmFetch(espacio, "plantillas").then((d) => setPlantillas(d.plantillas ?? {})).catch(() => {});
+  }, [espacio, cuentas.length]);
+  const plantillaDe = (id: string) => plantillas[id] ?? plantillaPorDefecto(id);
 
   const crear = async () => {
     if (!nombre.trim() || creando) return;
@@ -45,15 +54,22 @@ export default function Personas({ espacio, personas, cuentas, recargar }: Props
 
       <div className="grid gap-4 md:grid-cols-2">
         {personas.map((p) => (
-          <TarjetaPersona key={p.id} espacio={espacio} persona={p} cuentas={cuentas.filter((c) => c.persona_id === p.id)} sinPersona={sinPersona} recargar={recargar} onError={setError} />
+          <TarjetaPersona key={p.id} espacio={espacio} persona={p} cuentas={cuentas.filter((c) => c.persona_id === p.id)} sinPersona={sinPersona} recargar={recargar} onError={setError}
+            plantillaDe={plantillaDe} onPlantilla={setEditando} />
         ))}
       </div>
+
+      {editando && (
+        <EditorPlantilla espacio={espacio} cuenta={editando} plantilla={plantillaDe(editando.id)}
+          onGuardada={(pl) => setPlantillas((x) => ({ ...x, [editando.id]: pl }))} onClose={() => setEditando(null)} />
+      )}
     </div>
   );
 }
 
-function TarjetaPersona({ espacio, persona, cuentas, sinPersona, recargar, onError }: {
+function TarjetaPersona({ espacio, persona, cuentas, sinPersona, recargar, onError, plantillaDe, onPlantilla }: {
   espacio: string; persona: Persona; cuentas: Cuenta[]; sinPersona: Cuenta[]; recargar: () => Promise<void>; onError: (m: string) => void;
+  plantillaDe: (id: string) => Plantilla; onPlantilla: (c: Cuenta) => void;
 }) {
   const [agregando, setAgregando] = useState<Network | null>(null);
   const [texto, setTexto] = useState("");
@@ -96,8 +112,10 @@ function TarjetaPersona({ espacio, persona, cuentas, sinPersona, recargar, onErr
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {deRed.length ? deRed.map((c) => (
-                  <span key={c.id} className="flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-sm">
+                  <span key={c.id} className="flex items-center gap-1.5 rounded-md border border-line px-2 py-0.5 text-sm">
+                    <Puntos p={plantillaDe(c.id)} />
                     @{c.handle}
+                    <button onClick={() => onPlantilla(c)} aria-label={`Plantilla de @${c.handle}`} title="Plantilla (colores, gancho, subtítulos)" className="text-mute hover:text-brand-2"><Palette size={12} /></button>
                     <button onClick={() => soltar(c)} disabled={busy} aria-label={`Quitar @${c.handle}`} className="text-mute hover:text-red-400"><X size={12} /></button>
                   </span>
                 )) : <span className="text-xs text-mute">Sin cuenta</span>}

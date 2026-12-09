@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Clapperboard, Copy, Crown, Film, Inbox, Radio, Scissors, Upload, UserRound, Users, UserRoundCog } from "lucide-react";
+import { Clapperboard, Copy, Crown, Film, Inbox, Radio, Scissors, Upload, UserRound, Users, UserRoundCog, Wand2 } from "lucide-react";
 import CrearEditar from "@/app/components/CrearEditar";
 import { useEditar } from "@/app/editar/EditarContexto";
 
@@ -16,10 +16,11 @@ const HERRAMIENTAS = [
 ];
 
 const GRANJA = [
+  { s: "por-cuenta", icon: Wand2, label: "Crear por cuenta", href: "/editar/por-cuenta" },
   { s: "videos", icon: Inbox, label: "Enviados y revisión" },
   { s: "personas", icon: Users, label: "Personas y cuentas" },
   { s: "equipo", icon: UserRoundCog, label: "Equipo" },
-];
+] as { s: string; icon: typeof Inbox; label: string; href?: string }[];
 
 // Panel izquierdo de Editar (mismo estilo que el del Estudio): subir video, herramientas y la granja.
 export default function MenuEditar() {
@@ -66,9 +67,9 @@ export default function MenuEditar() {
         </p>
         <nav className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
           {GRANJA.map((g) => {
-            const on = path === "/editar/revisar" && seccion === g.s;
+            const on = g.href ? path.startsWith(g.href) : path === "/editar/revisar" && seccion === g.s;
             return (
-              <Link key={g.s} href={g.s === "videos" ? "/editar/revisar" : `/editar/revisar?s=${g.s}`} className={item(on)}>
+              <Link key={g.s} href={g.href ?? (g.s === "videos" ? "/editar/revisar" : `/editar/revisar?s=${g.s}`)} className={item(on)}>
                 <g.icon size={16} className={on ? "text-brand-2" : ""} /> {g.label}
               </Link>
             );
