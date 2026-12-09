@@ -1,5 +1,6 @@
 "use client";
 
+import CrearEditar from "@/app/components/CrearEditar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Clapperboard, Film, ImageIcon, ImagePlus, Loader2, Palette, Plus, Sparkles, Trash2, UserRound, X } from "lucide-react";
@@ -376,6 +377,9 @@ export default function Studio({ initialBalance, free }: { initialBalance: numbe
         ref={panelRef}
         className="card h-fit scroll-mt-24 space-y-5 border-brand/30 bg-panel/90 p-5 shadow-[0_0_60px_-18px_rgba(34,211,238,0.45)] backdrop-blur lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
       >
+        {/* Crear | Editar: el Estudio y Editar funcionan como una sola herramienta. */}
+        <CrearEditar activo="crear" />
+
         {/* Formatos */}
         <div>
           <label className={`${label} flex items-center justify-between`}>

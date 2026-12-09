@@ -11,6 +11,8 @@ import { Captions, CheckCircle2, Clapperboard, Download, FolderDown, Loader2, Re
 import Bucles from "@/app/editar/Bucles";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
+import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
+import { useEditar } from "@/app/editar/EditarContexto";
 import { Link2 } from "lucide-react";
 import { YT_RE, type ClipResult, type JobResult } from "@/app/lib/clips";
 import EstiloClipsPanel from "./EstiloClips";
@@ -73,6 +75,11 @@ export default function Clips({ precio, precioVariacion, limite }: { precio: num
   const [activo, setActivo] = useState(true);
   const [loading, setLoading] = useState(true);
   const [file, setFile] = useState<File | null>(null);
+  const { tomar } = useEditar();
+  useEffect(() => {
+    const f = tomar();
+    if (f.length) { setFile(f[0]); setDuracion(null); leerDuracion(f[0]).then(setDuracion); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [duracion, setDuracion] = useState<number | null>(null);
   const [ritmo, setRitmo] = useState<RitmoClips>({ porSegVideo: null, porMB: null });
   const [nombre, setNombre] = useState("");
@@ -301,6 +308,13 @@ export default function Clips({ precio, precioVariacion, limite }: { precio: num
           <button type="button" disabled={!!bajando} onClick={() => descargarTodo(job, sorted, urls, "zip")} className={`${puedeElegirCarpeta() ? "btn-ghost" : "btn-primary"} !px-3 !py-1.5 text-xs`}>
             <Download size={13} /> Descargar todos en ZIP
           </button>
+          <EnviarAGranja
+            className="!px-3 !py-1.5 text-xs"
+            videos={sorted.filter((c) => urls[c.index]?.video).map((c, i) => ({
+              nombre: `${String(i + 1).padStart(2, "0")}-${slug(c.titulo || c.hook || `clip-${c.index}`)}.mp4`,
+              obtener: () => blobDeUrl(urls[c.index]!.video!),
+            }))}
+          />
           {bajando?.job === job.id && (
             <span className="flex items-center gap-2 text-xs text-mute"><Loader2 size={13} className="animate-spin" /> Descargando {bajando.hechos}/{bajando.total}…</span>
           )}

@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Captions, CheckCircle2, Download, Loader2, Music, Scissors, X } from "lucide-react";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
+import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
+import { useEditar } from "@/app/editar/EditarContexto";
 import { MAX_AUDIO_BYTES } from "@/app/lib/editar";
 import {
   buildAss, casiTodoSilencio, costoCortos, duracionTotal, execLogged, extractAudioMp3, fmtMB, getVideoInfo, guardarRetomas, guardarTranscripcion,
@@ -24,6 +26,11 @@ interface Result { url: string; name: string; size: string; origDur: number; new
 export default function Cortos({ precios }: { precios: { transcripcion: number; retomas: number } }) {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
+  const { tomar } = useEditar();
+  useEffect(() => {
+    const f = tomar();
+    if (f.length) setFiles((p) => [...p, ...f]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [music, setMusic] = useState<File | null>(null);
   const [cutRetakes, setCutRetakes] = useState(true);
   const [condense, setCondense] = useState(false);
@@ -323,7 +330,10 @@ export default function Cortos({ precios }: { precios: { transcripcion: number; 
             </span>
           </p>
           <video src={result.url} controls className="max-h-[480px] w-full rounded-xl bg-black" />
-          <a href={result.url} download={result.name} className="btn-primary mt-4"><Download size={16} /> Descargar</a>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={result.url} download={result.name} className="btn-ghost"><Download size={16} /> Descargar</a>
+            <EnviarAGranja videos={[{ nombre: result.name, obtener: () => blobDeUrl(result.url) }]} />
+          </div>
         </div>
       )}
     </div>

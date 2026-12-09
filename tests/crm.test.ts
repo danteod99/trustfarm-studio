@@ -76,3 +76,26 @@ test('utilidades: email, rutas, refs, handle de muestra, caption', () => {
   assert.equal(captionEntrega('Título', '  '), 'Título')
   assert.equal(captionEntrega('Título', 'Hola #a'), 'Hola #a')
 })
+
+test('repartir: uno por cuenta (variaciones para cuentas distintas)', async () => {
+  const { repartir } = await import('../app/lib/crm-core.ts')
+  const c = [{ id: 'a', persona_id: 'p1' }, { id: 'b', persona_id: 'p1' }, { id: 'c', persona_id: 'p2' }, { id: 'x', persona_id: null }]
+  assert.deepEqual(repartir(3, c, 'uno-por-cuenta'), [
+    { video: 0, persona: 'p1', cuentas: ['a'] }, { video: 1, persona: 'p1', cuentas: ['b'] }, { video: 2, persona: 'p2', cuentas: ['c'] },
+  ])
+  // más videos que cuentas: las cuentas se repiten en orden
+  assert.deepEqual(repartir(4, c.slice(0, 2), 'uno-por-cuenta').map((e) => [e.video, e.cuentas[0]]), [[0, 'a'], [1, 'b'], [2, 'a'], [3, 'b']])
+  // un solo video a varias cuentas: un envío por cuenta
+  assert.deepEqual(repartir(1, c, 'uno-por-cuenta').map((e) => [e.video, e.cuentas[0]]), [[0, 'a'], [0, 'b'], [0, 'c']])
+  assert.deepEqual(repartir(2, [{ id: 'x', persona_id: null }], 'uno-por-cuenta'), [])
+  assert.deepEqual(repartir(0, c, 'uno-por-cuenta'), [])
+})
+
+test('repartir: todos a todas = un envío por video y persona', async () => {
+  const { repartir } = await import('../app/lib/crm-core.ts')
+  const c = [{ id: 'a', persona_id: 'p1' }, { id: 'b', persona_id: 'p1' }, { id: 'c', persona_id: 'p2' }]
+  assert.deepEqual(repartir(2, c, 'todos-a-todas'), [
+    { video: 0, persona: 'p1', cuentas: ['a', 'b'] }, { video: 0, persona: 'p2', cuentas: ['c'] },
+    { video: 1, persona: 'p1', cuentas: ['a', 'b'] }, { video: 1, persona: 'p2', cuentas: ['c'] },
+  ])
+})

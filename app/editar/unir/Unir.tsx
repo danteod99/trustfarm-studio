@@ -8,6 +8,7 @@ import Reproductor from "@/app/components/Reproductor";
 import type { PublicGeneration } from "@/app/components/GenerationCard";
 import { sceneText } from "@/app/lib/escena";
 import { MAX_ESCENAS, downloadBlobUrl, mover, unirVideos } from "@/app/lib/video";
+import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
 
 /** Una escena en la línea de tiempo. `key` permite usar el mismo video dos veces. */
 interface Clip {
@@ -292,6 +293,7 @@ export default function Unir() {
                   <button onClick={() => setResult(null)} className="btn-ghost">
                     <RotateCcw size={15} /> Seguir editando
                   </button>
+                  <EnviarAGranja className="w-full" videos={[{ nombre: "historia.mp4", obtener: () => blobDeUrl(result.url) }]} />
                 </>
               ) : (
                 <button onClick={unir} disabled={busy || clips.length < 2} className="btn-primary flex-1 !py-3">

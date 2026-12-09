@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Copy, Download, FolderDown, ImagePlus, Loader2, Trash2, X } from "lucide-react";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
+import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
+import { useEditar } from "@/app/editar/EditarContexto";
 import PantallaReal from "@/app/editar/variaciones/PantallaReal";
 import { MAX_AUDIO_BYTES } from "@/app/lib/editar";
 import {
@@ -103,6 +105,13 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
       return [...prev, ...incoming.filter((f) => !names.has(f.name))];
     });
   };
+
+  // Videos subidos en Editar → «Subir video»: se cargan solos al abrir la herramienta.
+  const { tomar } = useEditar();
+  useEffect(() => {
+    const f = tomar();
+    if (f.length) addFiles(f);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickFolder = async () => {
     try {
@@ -384,6 +393,10 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
               {results.some((v) => v.items.some((i) => i.url)) && (
                 <button onClick={downloadAll} className="btn-ghost !py-2 text-xs"><Download size={14} /> Descargar todas</button>
               )}
+              <EnviarAGranja
+                className="!py-2 text-xs"
+                videos={results.flatMap((v) => v.items.filter((i) => i.url).map((i) => ({ nombre: i.name, obtener: () => blobDeUrl(i.url) })))}
+              />
               {!running && <button onClick={clear} className="btn-ghost !py-2 text-xs"><Trash2 size={14} /> Limpiar</button>}
             </div>
           </div>
