@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Download, Loader2, Palette, Send, Sparkles, Trash2, Wand2, X, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Loader2, Palette, RotateCcw, Save, Send, Sparkles, Trash2, Wand2, X, XCircle } from "lucide-react";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
 import { useEditar } from "@/app/editar/EditarContexto";
@@ -15,7 +15,7 @@ import TarjetaPro from "@/app/editar/revisar/TarjetaPro";
 import Telefono from "@/app/editar/revisar/Telefono";
 import { enviarVideo } from "@/app/editar/revisar/subir";
 import { crmFetch, type Cuenta, type Espacio, type Persona } from "@/app/editar/revisar/tipos";
-import EditorPlantilla from "@/app/editar/por-cuenta/EditorPlantilla";
+import { FormPlantilla } from "@/app/editar/por-cuenta/EditorPlantilla";
 import { Puntos } from "@/app/editar/por-cuenta/Muestra";
 import { MAX_AUDIO_BYTES } from "@/app/lib/editar";
 import { RED_CRM } from "@/app/lib/crm-core";
@@ -56,7 +56,11 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
   const [faltaSql, setFaltaSql] = useState(false);
   const [elegidas, setElegidas] = useState<string[]>([]);
   const [tema, setTema] = useState("");
-  const [editando, setEditando] = useState<Cuenta | null>(null);
+  // Cuenta elegida arriba: sus ajustes (plantilla) se ven abiertos y se pueden cambiar para este video.
+  const [activa, setActiva] = useState("");
+  const [ajustes, setAjustes] = useState<Record<string, Plantilla>>({});
+  const [guardando, setGuardando] = useState(false);
+  const [guardado, setGuardado] = useState(false);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState("");
   const [pct, setPct] = useState(0);
@@ -100,13 +104,15 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
 
   useEffect(() => {
     if (!espacio) return;
-    setElegidas([]);
+    setElegidas([]); setActiva(""); setAjustes({});
     Promise.all([crmFetch(espacio, "personas"), crmFetch(espacio, "plantillas")])
       .then(([a, b]) => { setPersonas(a.personas ?? []); setCuentas(a.cuentas ?? []); setPlantillas(b.plantillas ?? {}); setFaltaSql(!!b.faltaSql); })
       .catch((e) => setError((e as Error).message));
   }, [espacio]);
 
-  const plantillaDe = (id: string) => plantillas[id] ?? plantillaPorDefecto(id);
+  const guardadaDe = (id: string) => plantillas[id] ?? plantillaPorDefecto(id);
+  /** Lo que se usa al crear: los cambios hechos aquí o, si no, la plantilla guardada de la cuenta. */
+  const plantillaDe = (id: string) => ajustes[id] ?? guardadaDe(id);
   const conPersona = useMemo(() => {
     const orden = new Map(personas.map((p, i) => [p.id, i]));
     return cuentas.filter((c) => c.persona_id && orden.has(c.persona_id))
@@ -118,6 +124,28 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
   const costo = hooksCost(nGanchos) + clipsConSubs * subsCost;
   const personaNombre = (id: string | null) => personas.find((p) => p.id === id)?.name ?? "";
   const cuentaPorId = new Map(cuentas.map((c) => [c.id, c]));
+
+  const elegirActiva = (id: string) => {
+    setActiva(id); setGuardado(false);
+    if (id) setElegidas((e) => (e.includes(id) ? e : [...e, id]));
+  };
+  const cuentaActiva = cuentaPorId.get(activa) ?? null;
+  const pActiva = activa ? plantillaDe(activa) : null;
+  const cambiada = !!activa && !!ajustes[activa] && JSON.stringify(ajustes[activa]) !== JSON.stringify(guardadaDe(activa));
+  const setPActiva = (f: Plantilla | ((x: Plantilla) => Plantilla)) => {
+    setGuardado(false);
+    setAjustes((a) => ({ ...a, [activa]: typeof f === "function" ? f(a[activa] ?? guardadaDe(activa)) : f }));
+  };
+  const guardarPlantilla = async () => {
+    if (!activa || !pActiva) return;
+    setGuardando(true); setError(null);
+    try {
+      const d = await crmFetch(espacio, "plantillas", { method: "PUT", json: { cuenta_id: activa, plantilla: pActiva } });
+      setPlantillas((x) => ({ ...x, [activa]: d.plantilla }));
+      setAjustes((a) => { const { [activa]: _, ...resto } = a; return resto; });
+      setGuardado(true);
+    } catch (e) { setError((e as Error).message); } finally { setGuardando(false); }
+  };
 
   const toggle = (id: string) => setElegidas((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
   const togglePersona = (pid: string) => {
@@ -275,7 +303,7 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
       <ToolHeader
         icon={<Wand2 size={20} />}
         title="Crear por cuenta"
-        subtitle="Sube tus clips, elige las cuentas y cada video sale con la plantilla de su cuenta: sus colores, su gancho, sus subtítulos y su caption. Revisa cómo se ve en cada red, quita los que no sirvan y envía el resto a la granja."
+        subtitle="Elige la cuenta y ya salen sus ajustes (colores, gancho, subtítulos y caption); cámbialos si quieres. Sube tus clips, revisa cómo se ve en cada red y envía a la granja."
       />
 
       {espacios === null ? (
@@ -284,6 +312,67 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
         <TarjetaPro whatsapp={whatsapp} editor={false} />
       ) : (
         <>
+          {/* Cuenta arriba: al elegirla se abren sus ajustes ya cargados con su plantilla. */}
+          <div className="card mb-4 space-y-4 p-5">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="min-w-[260px] flex-1 text-sm">
+                <span className="font-semibold">Cuenta</span>
+                <select value={activa} onChange={(e) => elegirActiva(e.target.value)} disabled={running} className="input mt-1.5 text-sm">
+                  <option value="">{conPersona.length ? "Elige una cuenta…" : "Aún no hay cuentas agregadas"}</option>
+                  {personas.map((p) => {
+                    const deP = conPersona.filter((c) => c.persona_id === p.id);
+                    return deP.length ? (
+                      <optgroup key={p.id} label={p.name}>
+                        {deP.map((c) => <option key={c.id} value={c.id}>@{c.handle} · {RED_CRM[c.network]}</option>)}
+                      </optgroup>
+                    ) : null;
+                  })}
+                </select>
+              </label>
+              {espacios.length > 1 && (
+                <label className="text-sm">
+                  <span className="font-semibold">Granja</span>
+                  <select value={espacio} onChange={(e) => { localStorage.setItem(LS_ESPACIO, e.target.value); setEspacio(e.target.value); }} disabled={running} className="input mt-1.5 !w-auto text-sm">
+                    {espacios.map((e) => <option key={e.owner} value={e.owner}>{e.rol === "owner" ? "Mi granja" : `${e.nombre} (editor)`}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+
+            {!conPersona.length && (
+              <p className="text-sm text-mute">Agrega las cuentas en <Link href="/editar/revisar?s=personas" className="text-brand-2 hover:underline">Personas y cuentas</Link> y aparecen aquí.</p>
+            )}
+
+            {faltaSql && (
+              <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-200">
+                Las plantillas aún no se pueden guardar (falta activar la base de datos). Mientras, cada cuenta usa su plantilla de fábrica.
+              </p>
+            )}
+
+            {cuentaActiva && pActiva && (
+              <div className="space-y-4 border-t border-line pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 text-sm font-semibold">
+                    <Palette size={15} className="text-brand-2" /> Ajustes de @{cuentaActiva.handle}
+                    <span className="font-normal text-mute">· {cambiada ? "con cambios solo para este video" : "su plantilla"}</span>
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {cambiada && (
+                      <button onClick={() => setAjustes((a) => { const { [activa]: _, ...r } = a; return r; })} disabled={running || guardando} className="btn-ghost !py-1.5 text-xs">
+                        <RotateCcw size={13} /> Deshacer cambios
+                      </button>
+                    )}
+                    <button onClick={guardarPlantilla} disabled={running || guardando || !cambiada || faltaSql} className="btn-ghost !py-1.5 text-xs">
+                      {guardando ? <Loader2 size={13} className="animate-spin" /> : guardado ? <CheckCircle2 size={13} className="text-emerald-400" /> : <Save size={13} />}
+                      {guardado ? "Guardada" : "Guardar como su plantilla"}
+                    </button>
+                  </div>
+                </div>
+                <FormPlantilla p={pActiva} setP={setPActiva} cuenta={cuentaActiva} muestra={muestra} />
+              </div>
+            )}
+          </div>
+
           <VideoPicker
             multiple maxMB={MAX_FILE_MB} disabled={running} onFiles={addFiles} onError={setError}
             title="Arrastra tus clips aquí o haz clic para elegirlos"
@@ -307,25 +396,12 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
           <div className="card mt-4 space-y-5 p-5">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold">Cuentas</p>
-                <p className="text-xs text-mute">Elige para quién es. Toca <Palette size={11} className="inline" /> para ver o cambiar la plantilla de una cuenta.</p>
+                <p className="text-sm font-semibold">Crear para estas cuentas</p>
+                <p className="text-xs text-mute">Cada una sale con sus ajustes. Toca <Palette size={11} className="inline" /> para ver y cambiar los de una cuenta arriba.</p>
               </div>
-              {espacios.length > 1 && (
-                <select value={espacio} onChange={(e) => { localStorage.setItem(LS_ESPACIO, e.target.value); setEspacio(e.target.value); }} disabled={running} className="input !w-auto !py-1.5 text-sm">
-                  {espacios.map((e) => <option key={e.owner} value={e.owner}>{e.rol === "owner" ? "Mi granja" : `${e.nombre} (editor)`}</option>)}
-                </select>
-              )}
             </div>
 
-            {faltaSql && (
-              <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-200">
-                Las plantillas aún no se pueden guardar (falta activar la base de datos). Mientras, cada cuenta usa su plantilla de fábrica.
-              </p>
-            )}
-
-            {!conPersona.length ? (
-              <p className="text-sm text-mute">Aún no hay personas con cuentas. <Link href="/editar/revisar?s=personas" className="text-brand-2 hover:underline">Crear personas y cuentas</Link></p>
-            ) : (
+            {!conPersona.length ? null : (
               <div className="max-h-96 space-y-3 overflow-y-auto rounded-xl border border-line p-3">
                 {personas.map((p) => {
                   const deP = conPersona.filter((c) => c.persona_id === p.id);
@@ -340,11 +416,11 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
                         {deP.map((c) => {
                           const on = elegidas.includes(c.id);
                           return (
-                            <span key={c.id} className={`chip !gap-0 !p-0 ${on ? "chip-on" : ""}`}>
-                              <button onClick={() => toggle(c.id)} disabled={running} className="flex items-center gap-1.5 py-1 pr-1 pl-2.5">
+                            <span key={c.id} className={`inline-flex items-center whitespace-nowrap rounded-lg border text-xs transition ${on ? "border-brand bg-brand/15 text-ink" : "border-line text-mute hover:text-ink"} ${activa === c.id ? "ring-1 ring-brand-2" : ""}`}>
+                              <button onClick={() => toggle(c.id)} disabled={running} className="flex items-center gap-1.5 py-1.5 pr-2 pl-2.5">
                                 <Puntos p={plantillaDe(c.id)} /> @{c.handle} <span className="text-mute">· {RED_CRM[c.network]}</span>
                               </button>
-                              <button onClick={() => setEditando(c)} disabled={running} aria-label={`Plantilla de @${c.handle}`} title="Plantilla de la cuenta" className="border-l border-line px-2 py-1 text-mute hover:text-brand-2">
+                              <button onClick={() => { elegirActiva(c.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} disabled={running} aria-label={`Ajustes de @${c.handle}`} title="Ver y cambiar sus ajustes" className="self-stretch border-l border-line px-2 text-mute hover:text-brand-2">
                                 <Palette size={13} />
                               </button>
                             </span>
@@ -459,13 +535,6 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
         </div>
       )}
 
-      {editando && (
-        <EditorPlantilla
-          espacio={espacio} cuenta={editando} plantilla={plantillaDe(editando.id)} muestra={muestra}
-          onGuardada={(p) => setPlantillas((x) => ({ ...x, [editando.id]: p }))}
-          onClose={() => setEditando(null)}
-        />
-      )}
     </div>
   );
 }
