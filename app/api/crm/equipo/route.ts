@@ -1,6 +1,7 @@
 import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
 import { MAX_EDITORES, normalizarEmail } from "@/app/lib/crm-core";
 import { db, errorServidor } from "@/app/lib/crm";
+import { SIN_PRO, esPro } from "@/app/lib/pro";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user = await getUser();
   if (!user) return UNAUTHORIZED();
+  if (!esPro(user)) return SIN_PRO();
   const { data, error } = await db().from("farm_team").select("id, email, status, created_at, accepted_at").eq("owner", user.id).order("created_at");
   if (error) return errorServidor("equipo GET", error);
   return Response.json({ equipo: data ?? [] });
@@ -17,6 +19,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return UNAUTHORIZED();
+  if (!esPro(user)) return SIN_PRO();
   const body = (await req.json().catch(() => ({}))) as { email?: unknown };
   const email = normalizarEmail(body.email);
   if (!email) return Response.json({ error: "Escribe un correo válido." }, { status: 400 });

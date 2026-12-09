@@ -21,7 +21,7 @@ export function crmFetch(espacio: string, path: string, init?: RequestInit & { j
     ...(json !== undefined ? { body: JSON.stringify(json), headers: { "Content-Type": "application/json" } } : {}),
   }).then(async (r) => {
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(d.error || "Algo falló. Intenta de nuevo."), { missingTable: !!d.missingTable });
+    if (!r.ok) throw Object.assign(new Error(d.error || "Algo falló. Intenta de nuevo."), { missingTable: !!d.missingTable, sinPro: !!d.sinPro, whatsapp: d.whatsapp });
     return d;
   });
 }

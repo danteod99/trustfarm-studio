@@ -22,6 +22,7 @@ interface Props {
   conClave: boolean;
   saldo: number;
   plan: { periodEnd: string | null; cancelAtPeriodEnd: boolean } | null;
+  pro?: { hasta: string | null } | null;
   conteo: { imagenes: number; videos: number; personajes: number };
 }
 
@@ -40,7 +41,7 @@ function Seccion({ id, titulo, icono, children }: { id?: string; titulo: string;
   );
 }
 
-export default function Cuenta({ email, desde, conGoogle, conClave, saldo, plan, conteo }: Props) {
+export default function Cuenta({ email, desde, conGoogle, conClave, saldo, plan, pro, conteo }: Props) {
   const params = useSearchParams();
   const [tarjetas, setTarjetas] = useState<Tarjeta[] | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -172,6 +173,12 @@ export default function Cuenta({ email, desde, conGoogle, conClave, saldo, plan,
               Ver movimientos y planes
             </Link>
           </p>
+          {pro && (
+            <p className="mt-2 text-sm">
+              <b className="text-sky-300">TrustFarm Studio Pro</b> activo{pro.hasta ? ` hasta el ${fecha(pro.hasta)}` : ""}: CRM de videos con editores y créditos cada mes.{" "}
+              <Link href="/crm" className="text-brand-2 hover:underline">Abrir CRM</Link>
+            </p>
+          )}
         </Seccion>
 
         <Seccion id="pagos" titulo="Métodos de pago" icono={<CreditCard size={18} className="text-brand-2" />}>

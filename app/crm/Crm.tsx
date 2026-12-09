@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Clapperboard, Loader2, UserRoundCog, Users } from "lucide-react";
+import { Clapperboard, Crown, Loader2, MessageCircle, UserRoundCog, Users } from "lucide-react";
 import Videos from "@/app/crm/Videos";
 import Personas from "@/app/crm/Personas";
 import Equipo from "@/app/crm/Equipo";
@@ -20,6 +20,7 @@ export default function Crm() {
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [faltaSql, setFaltaSql] = useState(false);
+  const [sinPro, setSinPro] = useState<{ whatsapp: string; editor: boolean } | null>(null);
 
   useEffect(() => {
     fetch("/api/crm/espacios", { cache: "no-store" })
@@ -28,6 +29,7 @@ export default function Crm() {
         if (!r.ok) { if (d.missingTable) setFaltaSql(true); throw new Error(d.error || "No se pudo cargar el CRM."); }
         const lista = (d.espacios ?? []) as Espacio[];
         setEspacios(lista);
+        if (!lista.length) setSinPro({ whatsapp: d.whatsapp, editor: false });
         const guardado = localStorage.getItem(LS_ESPACIO);
         // Un editor normalmente trabaja en la granja que lo invitó: se abre esa si no eligió otra.
         const elegido = lista.find((e) => e.owner === guardado) ?? lista.find((e) => e.rol === "editor") ?? lista[0];
@@ -35,6 +37,8 @@ export default function Crm() {
       })
       .catch((e) => { setError(e.message); setEspacios([]); });
   }, []);
+
+  const rolDe = (owner: string) => espacios?.find((e) => e.owner === owner)?.rol;
 
   const recargar = useCallback(async () => {
     if (!espacio) return;
@@ -44,10 +48,12 @@ export default function Crm() {
       setCuentas(d.cuentas ?? []);
       setError(null);
     } catch (e) {
-      if ((e as { missingTable?: boolean }).missingTable) setFaltaSql(true);
+      const err = e as { missingTable?: boolean; sinPro?: boolean; whatsapp?: string };
+      if (err.missingTable) setFaltaSql(true);
+      if (err.sinPro) { setSinPro({ whatsapp: err.whatsapp ?? "", editor: rolDe(espacio) === "editor" }); return; }
       setError((e as Error).message);
     }
-  }, [espacio]);
+  }, [espacio]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { recargar(); }, [recargar]);
 
@@ -55,6 +61,7 @@ export default function Crm() {
   const rol = actual?.rol ?? "owner";
   const cambiarEspacio = (owner: string) => {
     localStorage.setItem(LS_ESPACIO, owner);
+    setSinPro(null);
     setEspacio(owner);
     setTab("videos");
   };
@@ -95,9 +102,11 @@ export default function Crm() {
       )}
       {error && !faltaSql && <div className="card mt-5 border-red-500/50 bg-red-500/5 p-4 text-sm text-red-300">{error}</div>}
 
+      {sinPro && <TarjetaPro whatsapp={sinPro.whatsapp} editor={sinPro.editor} />}
+
       {espacios === null ? (
         <p className="mt-8 text-sm text-mute"><Loader2 size={14} className="mr-2 inline animate-spin" />Cargando…</p>
-      ) : espacio && !faltaSql ? (
+      ) : espacio && !faltaSql && !sinPro ? (
         <>
           <div className="mt-6 flex gap-2 overflow-x-auto border-b border-line">
             {tabs.map(([k, label, icon]) => (
@@ -119,6 +128,34 @@ export default function Crm() {
           </div>
         </>
       ) : null}
+    </div>
+  );
+}
+
+function TarjetaPro({ whatsapp, editor }: { whatsapp: string; editor: boolean }) {
+  return (
+    <div className="card mt-6 space-y-4 border-sky-400/40 bg-sky-400/5 p-6">
+      <p className="flex items-center gap-2 text-sm font-semibold text-sky-300"><Crown size={16} /> TrustFarm Studio Pro</p>
+      {editor ? (
+        <p className="text-sm text-mute">La granja que te invitó ya no tiene Pro. Pídele al dueño que lo renueve para seguir subiendo y aprobando videos.</p>
+      ) : (
+        <>
+          <h2 className="text-xl font-bold">Gestiona tu granja con tu equipo</h2>
+          <ul className="space-y-1.5 text-sm text-mute">
+            <li>• Personas con sus cuentas de TikTok, Instagram, Facebook y YouTube Shorts</li>
+            <li>• Invita editores: suben, revisan y aprueban los videos</li>
+            <li>• Vista previa de cómo se ve cada video en cada red</li>
+            <li>• Lo aprobado llega solo a tu granja con TrustFarm Desktop</li>
+            <li>• Incluye los créditos del Plan mensual cada mes</li>
+          </ul>
+          <p className="text-sm">Consulta el precio y actívalo por WhatsApp.</p>
+          {whatsapp && (
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn-primary w-fit">
+              <MessageCircle size={15} /> Activar Pro por WhatsApp
+            </a>
+          )}
+        </>
+      )}
     </div>
   );
 }

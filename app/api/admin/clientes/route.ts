@@ -1,6 +1,7 @@
 import { FORBIDDEN, getUser, isAdminEmail } from "@/app/lib/auth";
 import { supabaseAdmin } from "@/app/lib/supabase/admin";
 import { isActive, readSub } from "@/app/lib/subscription";
+import { proActivo, readPro } from "@/app/lib/pro-core";
 
 // Admin: clientes del Studio. La base de usuarios es la de trustmind, así que cuenta como cliente quien
 // se registró en el Studio (signup_source "studio") o ya tiene saldo, compras o generaciones aquí.
@@ -53,7 +54,7 @@ export async function GET() {
     if (error) return Response.json({ error: error.message }, { status: 500 });
     for (const u of data.users) {
       const studio = u.user_metadata?.signup_source === "studio";
-      if (!studio && !credits.has(u.id) && !spent.has(u.id) && !used.has(u.id)) continue;
+      if (!studio && !credits.has(u.id) && !spent.has(u.id) && !used.has(u.id) && !readPro(u.app_metadata)) continue;
       const sub = readSub(u.app_metadata);
       clientes.push({
         id: u.id,
@@ -68,6 +69,7 @@ export async function GET() {
         generaciones: used.get(u.id)?.n ?? 0,
         ultimaGeneracion: used.get(u.id)?.last ?? null,
         plan: isActive(sub) ? (sub!.cancelAtPeriodEnd ? "cancela" : "activo") : null,
+        pro: (() => { const p = readPro(u.app_metadata); return proActivo(p) ? { hasta: p!.hasta } : null; })(),
       });
     }
     if (data.users.length < 1000) break;

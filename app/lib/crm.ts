@@ -2,6 +2,7 @@ import type { User } from "@supabase/supabase-js";
 import { CLIPS_BUCKET } from "@/app/lib/clips";
 import { supabaseAdmin } from "@/app/lib/supabase/admin";
 import { captionEntrega, nombreBucle, refEntrega, type Rol } from "@/app/lib/crm-core";
+import { esPro, ownerEsPro } from "@/app/lib/pro";
 
 // CRM de videos: acceso a Supabase (supabase/19_crm_editor.sql). Solo servidor (service role).
 // Un «espacio» es la granja de un dueño (owner = su user id). El dueño y sus editores activos trabajan en él.
@@ -11,7 +12,8 @@ export const db = () => supabaseAdmin();
 /** Columnas de editor_videos que ve la UI. */
 export const VIDEO_COLS = "id, owner, uploaded_by, uploader_email, persona_id, account_ids, titulo, caption, storage_path, content_type, bytes, status, review_note, reviewer_email, reviewed_at, delivery_id, envios, created_at, updated_at";
 
-export interface Espacio { owner: string; rol: Rol; email: string }
+/** `pro`: el dueño de la granja tiene TrustFarm Studio Pro (sin Pro el CRM responde 402). */
+export interface Espacio { owner: string; rol: Rol; email: string; pro: boolean }
 
 const FALTA_SQL = /farm_personas|farm_team|editor_videos|persona_id/;
 
@@ -49,10 +51,10 @@ export async function aceptarInvitaciones(user: User): Promise<void> {
  */
 export async function espacioDe(user: User, owner?: string | null): Promise<Espacio | null> {
   const email = (user.email || "").toLowerCase();
-  if (!owner || owner === user.id) return { owner: user.id, rol: "owner", email };
+  if (!owner || owner === user.id) return { owner: user.id, rol: "owner", email, pro: esPro(user) };
   if (!/^[0-9a-f-]{36}$/i.test(owner)) return null;
   const { data } = await db().from("farm_team").select("id").eq("owner", owner).eq("member_id", user.id).eq("status", "active").maybeSingle();
-  return data ? { owner, rol: "editor", email } : null;
+  return data ? { owner, rol: "editor", email, pro: await ownerEsPro(owner) } : null;
 }
 
 /** `?espacio=` de la URL (GET) o `espacio` del body. */

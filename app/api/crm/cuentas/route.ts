@@ -2,6 +2,7 @@ import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
 import { MAX_FARM_ACCOUNTS, parseAccountsText, parseNetwork } from "@/app/lib/granja";
 import { puede } from "@/app/lib/crm-core";
 import { NO_ESPACIO, db, errorServidor, espacioDe, espacioPedido } from "@/app/lib/crm";
+import { SIN_PRO } from "@/app/lib/pro";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const esp = await espacioDe(user, espacioPedido(req, body));
   if (!esp || !puede(esp.rol, "personas")) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
   const personaId = typeof body.persona_id === "string" ? body.persona_id : "";
   const { data: persona } = await db().from("farm_personas").select("id").eq("id", personaId).eq("owner", esp.owner).maybeSingle();
   if (!persona) return Response.json({ error: "Elige una persona." }, { status: 400 });

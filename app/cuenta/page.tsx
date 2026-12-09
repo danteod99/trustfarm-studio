@@ -4,6 +4,7 @@ import { getUser } from "@/app/lib/auth";
 import { getBalance } from "@/app/lib/credits";
 import { supabaseAdmin } from "@/app/lib/supabase/admin";
 import { isActive, readSub } from "@/app/lib/subscription";
+import { proActivo, readPro } from "@/app/lib/pro-core";
 import Cuenta from "@/app/cuenta/Cuenta";
 
 export const metadata = { title: "Mi cuenta" };
@@ -35,6 +36,7 @@ export default async function CuentaPage() {
         conClave={proveedores.includes("email")}
         saldo={saldo}
         plan={isActive(sub) ? { periodEnd: sub!.periodEnd, cancelAtPeriodEnd: sub!.cancelAtPeriodEnd } : null}
+        pro={(() => { const p = readPro(user.app_metadata); return proActivo(p) ? { hasta: p!.hasta } : null; })()}
         conteo={{ imagenes, videos, personajes }}
       />
     </Suspense>

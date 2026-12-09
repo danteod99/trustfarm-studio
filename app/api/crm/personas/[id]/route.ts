@@ -1,6 +1,7 @@
 import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
 import { limpiarNombre, limpiarTexto, nombreBucle, puede } from "@/app/lib/crm-core";
 import { NO_ESPACIO, db, errorServidor, espacioDe, espacioPedido } from "@/app/lib/crm";
+import { SIN_PRO } from "@/app/lib/pro";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const esp = await espacioDe(user, espacioPedido(req, body));
   if (!esp || !puede(esp.rol, "personas")) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
   const patch: Record<string, string> = {};
   if (body.name !== undefined) {
     const name = limpiarNombre(body.name);
@@ -38,6 +40,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const { id } = await params;
   const esp = await espacioDe(user, espacioPedido(req));
   if (!esp || !puede(esp.rol, "personas")) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
   const { data: p, error } = await db().from("farm_personas").select("id, loop_id").eq("id", id).eq("owner", esp.owner).maybeSingle();
   if (error) return errorServidor("personas DELETE", error);
   if (!p) return Response.json({ error: "No existe." }, { status: 404 });

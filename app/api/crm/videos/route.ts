@@ -5,6 +5,7 @@ import {
   type CuentaMin, type EstadoVideo,
 } from "@/app/lib/crm-core";
 import { NO_ESPACIO, VIDEO_COLS, db, errorServidor, espacioDe, espacioPedido } from "@/app/lib/crm";
+import { SIN_PRO } from "@/app/lib/pro";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export async function GET(req: Request) {
   if (!user) return UNAUTHORIZED();
   const esp = await espacioDe(user, espacioPedido(req));
   if (!esp) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
   const estado = new URL(req.url).searchParams.get("estado");
   let q = db().from("editor_videos").select(VIDEO_COLS).eq("owner", esp.owner).order("created_at", { ascending: false }).limit(150);
   if (estado && ESTADOS_VIDEO.includes(estado as EstadoVideo)) q = q.eq("status", estado);
@@ -48,6 +50,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const esp = await espacioDe(user, espacioPedido(req, body));
   if (!esp || !puede(esp.rol, "subir")) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
 
   const mime = typeof body.content_type === "string" ? body.content_type : "";
   if (!extDeMime(mime)) return Response.json({ error: "Sube un video MP4, MOV, M4V o WebM." }, { status: 400 });

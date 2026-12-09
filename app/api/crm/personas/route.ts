@@ -2,6 +2,7 @@ import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
 import { MAX_FARM_ACCOUNTS } from "@/app/lib/granja";
 import { MAX_PERSONAS, limpiarNombre, limpiarTexto, puede } from "@/app/lib/crm-core";
 import { NO_ESPACIO, db, errorServidor, espacioDe, espacioPedido } from "@/app/lib/crm";
+import { SIN_PRO } from "@/app/lib/pro";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export async function GET(req: Request) {
   if (!user) return UNAUTHORIZED();
   const esp = await espacioDe(user, espacioPedido(req));
   if (!esp) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
   const [p, c] = await Promise.all([
     db().from("farm_personas").select("id, name, notes, loop_id, created_at").eq("owner", esp.owner).order("created_at").limit(MAX_PERSONAS),
     db().from("farm_accounts").select("id, handle, network, persona_id, notes").eq("user_id", esp.owner).order("created_at").limit(MAX_FARM_ACCOUNTS),
@@ -27,6 +29,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const esp = await espacioDe(user, espacioPedido(req, body));
   if (!esp || !puede(esp.rol, "personas")) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
   const name = limpiarNombre(body.name);
   if (!name) return Response.json({ error: "Ponle un nombre a la persona (máximo 60 letras)." }, { status: 400 });
   const { count } = await db().from("farm_personas").select("id", { count: "exact", head: true }).eq("owner", esp.owner);

@@ -5,6 +5,7 @@ import {
   type AccionVideo, type CuentaMin, type EstadoEntrega, type EstadoVideo,
 } from "@/app/lib/crm-core";
 import { NO_ESPACIO, VIDEO_COLS, crearEntrega, db, errorServidor, espacioDe, espacioPedido, firmarVideo, tamanoArchivo, type VideoRow } from "@/app/lib/crm";
+import { SIN_PRO } from "@/app/lib/pro";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export async function GET(req: Request, { params }: Ctx) {
   const { id } = await params;
   const esp = await espacioDe(user, espacioPedido(req));
   if (!esp) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
   const { video, entrega, error } = await cargar(esp.owner, id);
   if (error) return errorServidor("video GET", error);
   if (!video) return Response.json({ error: "No existe." }, { status: 404 });
@@ -44,6 +46,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const esp = await espacioDe(user, espacioPedido(req, body));
   if (!esp) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
   const { video, entrega, error } = await cargar(esp.owner, id);
   if (error) return errorServidor("video PATCH", error);
   if (!video) return Response.json({ error: "No existe." }, { status: 404 });
@@ -124,6 +127,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const { id } = await params;
   const esp = await espacioDe(user, espacioPedido(req));
   if (!esp || !puede(esp.rol, "borrar")) return NO_ESPACIO();
+  if (!esp.pro) return SIN_PRO(esp.rol === "editor");
   const { video, entrega, error } = await cargar(esp.owner, id);
   if (error) return errorServidor("video DELETE", error);
   if (!video) return Response.json({ ok: true });
