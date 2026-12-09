@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, Loader2, RefreshCw, Upload, X, XCircle } from "lucide-react";
 import { ErrorBox } from "@/app/editar/ToolHeader";
 import Vista from "@/app/editar/revisar/Vista";
+import { enviarVideo } from "@/app/editar/revisar/subir";
 import { ENTREGA_LABEL, ESTADO_LABEL, MAX_CAPTION, MAX_VIDEO_MB, RED_CRM, VIDEO_MIME, type EstadoVideo } from "@/app/lib/crm-core";
 import { crmFetch, fmtFecha, fmtMB, type Cuenta, type Persona, type Video } from "@/app/editar/revisar/tipos";
 
@@ -14,20 +15,6 @@ type Filtro = EstadoVideo | "todos";
 const FILTROS: [Filtro, string][] = [["revision", "En revisión"], ["aprobado", "Aprobados"], ["rechazado", "Desaprobados"], ["todos", "Todos"]];
 /** El desktop manda pulso cada ~7 min; si pasan 20 sin señal, la granja probablemente está apagada. */
 const DESKTOP_DORMIDO_MS = 20 * 60 * 1000;
-
-/** PUT directo al bucket con la URL firmada (no pasa por Vercel: sin límite de 4,5 MB) y con progreso. */
-function subirArchivo(url: string, file: File, onPct: (n: number) => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", file.type);
-    xhr.setRequestHeader("x-upsert", "false");
-    xhr.upload.onprogress = (e) => e.lengthComputable && onPct(Math.round((e.loaded / e.total) * 100));
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(xhr.status === 413 ? "El archivo es muy grande para el almacenamiento." : `La subida falló (${xhr.status}).`)));
-    xhr.onerror = () => reject(new Error("Se cortó la conexión durante la subida."));
-    xhr.send(file);
-  });
-}
 
 export default function Videos({ espacio, personas, cuentas, irAPersonas }: Props) {
   const [filtro, setFiltro] = useState<Filtro>("revision");
@@ -73,14 +60,7 @@ export default function Videos({ espacio, personas, cuentas, irAPersonas }: Prop
     for (let i = 0; i < lista.length; i++) {
       const f = lista[i];
       try {
-        if (!(VIDEO_MIME as readonly string[]).includes(f.type)) throw new Error("Formato no válido (MP4, MOV, M4V o WebM).");
-        if (f.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`Pesa más de ${MAX_VIDEO_MB} MB.`);
-        const d = await crmFetch(espacio, "videos", {
-          method: "POST",
-          json: { persona_id: personaId, account_ids: elegidas, titulo: f.name.replace(/\.[^.]+$/, "").slice(0, 120), caption, content_type: f.type, bytes: f.size },
-        });
-        await subirArchivo(d.subida.url, f, (pct) => marcar(i, { pct }));
-        await crmFetch(espacio, `videos/${d.video.id}`, { method: "PATCH", json: { accion: "subido" } });
+        await enviarVideo({ espacio, archivo: f, nombre: f.name, personaId, cuentas: elegidas, caption, aprobar: false, onPct: (pct) => marcar(i, { pct }) });
         marcar(i, { pct: 100, listo: true });
       } catch (e) {
         marcar(i, { error: (e as Error).message });

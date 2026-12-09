@@ -1,7 +1,8 @@
 "use client";
 
 import Reproductor from "@/app/components/Reproductor";
-import { ArrowRight, Clapperboard, Download, Film, Loader2, TriangleAlert, UserRoundPlus } from "lucide-react";
+import { ArrowRight, Clapperboard, Download, Film, Loader2, Scissors, TriangleAlert, UserRoundPlus } from "lucide-react";
+import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { getModel } from "@/app/lib/catalog";
@@ -155,6 +156,14 @@ export default function GenerationCard({ g, onAnimate, onSaveCharacter, onContin
             </a>
           )}
         </div>
+        {readyVideo && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Link href="/editar/variaciones" className="chip flex items-center gap-1" title="Hazle variaciones en Editar (elige «De mi galería»)">
+              <Scissors size={13} /> Editar
+            </Link>
+            <EnviarAGranja etiqueta="Enviar a la granja" className="!px-3 !py-1 text-xs" videos={[{ nombre: `video-${g.id.slice(0, 8)}.mp4`, obtener: () => blobDeUrl(g.url!) }]} />
+          </div>
+        )}
         {readyImage && (onAnimate || onSaveCharacter) && (
           <div className="flex flex-wrap gap-2 pt-1">
             {onAnimate && (

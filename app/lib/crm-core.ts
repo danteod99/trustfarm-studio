@@ -163,3 +163,33 @@ export const ZONAS_UI: Record<Network, { arriba: number; abajo: number; derecha:
   facebook: { arriba: 9, abajo: 24, derecha: 15 },
   youtube: { arriba: 8, abajo: 22, derecha: 16 },
 };
+
+// ---------------------------------------------------------------- envío desde las herramientas de Editar
+
+export type ModoReparto = "uno-por-cuenta" | "todos-a-todas";
+
+export interface Envio { video: number; persona: string; cuentas: string[] }
+
+/**
+ * Qué video va a qué cuentas cuando el editor envía resultados a la granja.
+ * - uno-por-cuenta: el video 1 a la cuenta 1, el 2 a la 2… (si hay más de un lado, se repite el otro en orden).
+ *   Es el caso de variaciones hechas para cuentas distintas.
+ * - todos-a-todas: cada video a todas las cuentas elegidas (un envío por persona, con sus cuentas).
+ * Las cuentas sin persona se ignoran: la granja recibe por persona.
+ */
+export function repartir(nVideos: number, cuentas: { id: string; persona_id: string | null }[], modo: ModoReparto): Envio[] {
+  const con = cuentas.filter((c): c is { id: string; persona_id: string } => !!c.persona_id);
+  if (nVideos <= 0 || !con.length) return [];
+  if (modo === "uno-por-cuenta") {
+    const total = Math.max(nVideos, con.length);
+    return Array.from({ length: total }, (_, i) => {
+      const c = con[i % con.length];
+      return { video: i % nVideos, persona: c.persona_id, cuentas: [c.id] };
+    });
+  }
+  const porPersona = new Map<string, string[]>();
+  for (const c of con) porPersona.set(c.persona_id, [...(porPersona.get(c.persona_id) ?? []), c.id]);
+  const out: Envio[] = [];
+  for (let v = 0; v < nVideos; v++) for (const [persona, ids] of porPersona) out.push({ video: v, persona, cuentas: ids });
+  return out;
+}
