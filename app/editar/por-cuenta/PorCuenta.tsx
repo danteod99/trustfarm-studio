@@ -1,0 +1,471 @@
+"use client";
+
+// Crear por cuenta: el editor sube sus clips, elige las cuentas y cada video sale con la plantilla de su cuenta
+// (colores, zoom, velocidad, gancho con IA, subtítulos, marca de agua y caption). Se revisan como se ven en cada red,
+// se quitan los que no sirven y el resto va a la PC de la granja (TrustFarm Desktop). Todo se edita en el navegador.
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Download, Loader2, Palette, Send, Sparkles, Trash2, Wand2, X, XCircle } from "lucide-react";
+import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
+import VideoPicker from "@/app/editar/VideoPicker";
+import { useEditar } from "@/app/editar/EditarContexto";
+import TarjetaPro from "@/app/editar/revisar/TarjetaPro";
+import Telefono from "@/app/editar/revisar/Telefono";
+import { enviarVideo } from "@/app/editar/revisar/subir";
+import { crmFetch, type Cuenta, type Espacio, type Persona } from "@/app/editar/revisar/tipos";
+import EditorPlantilla from "@/app/editar/por-cuenta/EditorPlantilla";
+import { Puntos } from "@/app/editar/por-cuenta/Muestra";
+import { MAX_AUDIO_BYTES } from "@/app/lib/editar";
+import { RED_CRM } from "@/app/lib/crm-core";
+import { GANCHOS_POR_LOTE, hooksCost } from "@/app/lib/granja";
+import {
+  assDePlantilla, captionFinal, clipDeCuenta, getLook, plantillaPorDefecto, type Plantilla,
+} from "@/app/lib/plantillas";
+import {
+  extractAudioMp3, fmtMB, getVideoInfo, loadEngine, mountFont, onProgress, renderVariation, resetEngine, safeDelete,
+  writeInput, type SubSegment, type SubWord,
+} from "@/app/lib/video";
+
+const MAX_FILE_MB = 200;
+const LS_ESPACIO = "crm.espacio";
+
+interface Resultado {
+  cuentaId: string;
+  clip: string;
+  url: string;
+  blob: Blob;
+  caption: string;
+  gancho: string;
+  incluir: boolean;
+  envio?: { pct: number; ok?: boolean; error?: string };
+}
+
+interface Gancho { hook: string; caption: string }
+
+export default function PorCuenta({ subsCost }: { subsCost: number }) {
+  const router = useRouter();
+  const [files, setFiles] = useState<File[]>([]);
+  const [espacios, setEspacios] = useState<Espacio[] | null>(null);
+  const [whatsapp, setWhatsapp] = useState("");
+  const [espacio, setEspacio] = useState("");
+  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [cuentas, setCuentas] = useState<Cuenta[]>([]);
+  const [plantillas, setPlantillas] = useState<Record<string, Plantilla>>({});
+  const [faltaSql, setFaltaSql] = useState(false);
+  const [elegidas, setElegidas] = useState<string[]>([]);
+  const [tema, setTema] = useState("");
+  const [editando, setEditando] = useState<Cuenta | null>(null);
+  const [running, setRunning] = useState(false);
+  const [status, setStatus] = useState("");
+  const [pct, setPct] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [resultados, setResultados] = useState<Resultado[]>([]);
+  const [aprobar, setAprobar] = useState(true);
+  const [enviando, setEnviando] = useState(false);
+  const cancelRef = useRef(false);
+  const resRef = useRef(resultados);
+  resRef.current = resultados;
+
+  // Clip de muestra para ver los colores de cada plantilla sobre un video real.
+  const muestra = useMemo(() => (files[0] ? URL.createObjectURL(files[0]) : null), [files]);
+  useEffect(() => () => { if (muestra) URL.revokeObjectURL(muestra); }, [muestra]);
+  useEffect(() => () => resRef.current.forEach((r) => URL.revokeObjectURL(r.url)), []);
+
+  const addFiles = (incoming: File[]) => {
+    setError(null);
+    setFiles((prev) => {
+      const names = new Set(prev.map((f) => f.name));
+      return [...prev, ...incoming.filter((f) => !names.has(f.name))];
+    });
+  };
+  const { tomar } = useEditar();
+  useEffect(() => {
+    const f = tomar();
+    if (f.length) addFiles(f);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    fetch("/api/crm/espacios", { cache: "no-store" }).then(async (r) => {
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setError(d.error || "No se pudo cargar tu granja."); setEspacios([]); return; }
+      const lista = (d.espacios ?? []) as Espacio[];
+      setWhatsapp(d.whatsapp ?? "");
+      setEspacios(lista);
+      const guardado = localStorage.getItem(LS_ESPACIO);
+      setEspacio((lista.find((e) => e.owner === guardado) ?? lista.find((e) => e.rol === "editor") ?? lista[0])?.owner ?? "");
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!espacio) return;
+    setElegidas([]);
+    Promise.all([crmFetch(espacio, "personas"), crmFetch(espacio, "plantillas")])
+      .then(([a, b]) => { setPersonas(a.personas ?? []); setCuentas(a.cuentas ?? []); setPlantillas(b.plantillas ?? {}); setFaltaSql(!!b.faltaSql); })
+      .catch((e) => setError((e as Error).message));
+  }, [espacio]);
+
+  const plantillaDe = (id: string) => plantillas[id] ?? plantillaPorDefecto(id);
+  const conPersona = useMemo(() => {
+    const orden = new Map(personas.map((p, i) => [p.id, i]));
+    return cuentas.filter((c) => c.persona_id && orden.has(c.persona_id))
+      .sort((a, b) => orden.get(a.persona_id!)! - orden.get(b.persona_id!)!);
+  }, [cuentas, personas]);
+  const lista = conPersona.filter((c) => elegidas.includes(c.id)).map((c, i) => ({ c, p: plantillaDe(c.id), clip: clipDeCuenta(i, files.length) }));
+  const nGanchos = lista.filter((x) => x.p.gancho.activo).length;
+  const clipsConSubs = new Set(lista.filter((x) => x.p.subtitulos.activo).map((x) => x.clip)).size;
+  const costo = hooksCost(nGanchos) + clipsConSubs * subsCost;
+  const personaNombre = (id: string | null) => personas.find((p) => p.id === id)?.name ?? "";
+  const cuentaPorId = new Map(cuentas.map((c) => [c.id, c]));
+
+  const toggle = (id: string) => setElegidas((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
+  const togglePersona = (pid: string) => {
+    const ids = conPersona.filter((c) => c.persona_id === pid).map((c) => c.id);
+    const todas = ids.every((id) => elegidas.includes(id));
+    setElegidas((e) => (todas ? e.filter((x) => !ids.includes(x)) : [...new Set([...e, ...ids])]));
+  };
+
+  /** Ganchos y captions con IA, agrupados por tono e idioma de cada cuenta. */
+  const pedirGanchos = async (items: typeof lista): Promise<Map<string, Gancho>> => {
+    const out = new Map<string, Gancho>();
+    const grupos = new Map<string, typeof lista>();
+    for (const x of items) {
+      const k = `${x.p.gancho.tono}|${x.p.gancho.idioma}`;
+      grupos.set(k, [...(grupos.get(k) ?? []), x]);
+    }
+    for (const g of grupos.values()) {
+      for (let i = 0; i < g.length; i += GANCHOS_POR_LOTE) {
+        const lote = g.slice(i, i + GANCHOS_POR_LOTE);
+        const r = await fetch("/api/granja/ganchos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tema, idioma: lote[0].p.gancho.idioma, tono: lote[0].p.gancho.tono,
+            slots: lote.map((x, k) => ({ id: `s${k}`, handle: x.c.handle, network: x.c.network, personaje: personaNombre(x.c.persona_id) })),
+            evitar: [...out.values()].map((h) => h.hook),
+          }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(`Ganchos: ${d.error || "la IA no respondió"}`);
+        lote.forEach((x, k) => { const it = d.items?.[`s${k}`]; if (it?.hook) out.set(x.c.id, { hook: it.hook, caption: it.caption ?? "" }); });
+      }
+    }
+    return out;
+  };
+
+  const crear = async () => {
+    if (!files.length || !lista.length || running) return;
+    if (nGanchos && tema.trim().length < 3) { setError("Escribe de qué trata el video: la IA lo usa para escribir los ganchos."); return; }
+    resultados.forEach((r) => URL.revokeObjectURL(r.url));
+    setResultados([]); setRunning(true); setError(null); setPct(0);
+    cancelRef.current = false;
+    const total = lista.length;
+    let done = 0;
+    let ratio = 0;
+    let cobrado = false;
+    const off = onProgress((r) => { ratio = r; });
+    const tick = setInterval(() => setPct(Math.round(((done + ratio) / total) * 100)), 400);
+    try {
+      let ganchos = new Map<string, Gancho>();
+      if (nGanchos) {
+        setStatus(`Escribiendo ${nGanchos} gancho${nGanchos === 1 ? "" : "s"} con IA…`);
+        cobrado = true;
+        ganchos = await pedirGanchos(lista.filter((x) => x.p.gancho.activo));
+      }
+      const { ffmpeg } = await loadEngine(setStatus);
+      if (lista.some((x) => x.p.gancho.activo || x.p.subtitulos.activo || x.p.marca.activo)) await mountFont(ffmpeg);
+      let subsOk = true;
+
+      for (let ci = 0; ci < files.length && !cancelRef.current; ci++) {
+        const deClip = lista.filter((x) => x.clip === ci);
+        if (!deClip.length) continue;
+        const file = files[ci];
+        setStatus(`Cargando «${file.name}»…`);
+        await writeInput(ffmpeg, "in.mp4", file);
+        const info = await getVideoInfo(file);
+
+        let words: SubWord[] = [], segments: SubSegment[] = [];
+        if (subsOk && deClip.some((x) => x.p.subtitulos.activo)) {
+          setStatus(`Transcribiendo «${file.name}» para los subtítulos…`);
+          const audio = await extractAudioMp3(ffmpeg);
+          if (audio && audio.size > MAX_AUDIO_BYTES) {
+            setError(`«${file.name}» es muy largo para transcribir: sale sin subtítulos.`);
+          } else if (audio) {
+            cobrado = true;
+            const fd = new FormData();
+            fd.append("audio", new File([audio], "audio.mp3", { type: "audio/mpeg" }));
+            const res = await fetch("/api/editar/transcribir", { method: "POST", body: fd });
+            const d = await res.json().catch(() => ({}));
+            if (res.ok) { words = d.words || []; segments = d.segments || []; }
+            else {
+              setError(`Subtítulos: ${d.error || "no se pudo transcribir"}. Esos videos salen sin subtítulos.`);
+              if (res.status === 402) subsOk = false;
+            }
+          }
+        }
+
+        for (const x of deClip) {
+          if (cancelRef.current) break;
+          ratio = 0;
+          setStatus(`Video ${done + 1}/${total} · @${x.c.handle} (${RED_CRM[x.c.network]})`);
+          const g = ganchos.get(x.c.id);
+          const ass = assDePlantilla(info.w, info.h, x.p, { words, segments, gancho: g?.hook, handle: x.c.handle });
+          if (ass) await writeInput(ffmpeg, "sub.ass", ass);
+          const blob = await renderVariation(ffmpeg, {
+            profile: getLook(x.p.look).perfil, zoom: x.p.zoom, speed: x.p.velocidad, assPath: ass ? "sub.ass" : undefined,
+          });
+          await safeDelete(ffmpeg, "sub.ass");
+          const r: Resultado = {
+            cuentaId: x.c.id, clip: file.name, url: URL.createObjectURL(blob), blob,
+            caption: captionFinal(x.p, g?.caption), gancho: g?.hook ?? "", incluir: true,
+          };
+          done++;
+          setResultados((prev) => [...prev, r]);
+        }
+        await safeDelete(ffmpeg, "in.mp4");
+      }
+      setStatus(cancelRef.current ? "Cancelado: se conservan los videos ya hechos." : "¡Listo! Revisa cada video y envía los que sirvan.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setStatus("");
+      resetEngine();
+    } finally {
+      off();
+      clearInterval(tick);
+      setPct((p) => (cancelRef.current ? p : 100));
+      setRunning(false);
+      if (cobrado) router.refresh();
+    }
+  };
+
+  const cambiar = (i: number, p: Partial<Resultado>) => setResultados((rs) => rs.map((r, k) => (k === i ? { ...r, ...p } : r)));
+  const aEnviar = resultados.filter((r) => r.incluir && !r.envio?.ok);
+
+  const enviar = async () => {
+    if (!aEnviar.length || enviando) return;
+    setEnviando(true); setError(null);
+    for (let i = 0; i < resultados.length; i++) {
+      const r = resRef.current[i];
+      const c = cuentaPorId.get(r.cuentaId);
+      if (!r.incluir || r.envio?.ok || !c?.persona_id) continue;
+      cambiar(i, { envio: { pct: 0 } });
+      try {
+        await enviarVideo({
+          espacio, archivo: r.blob, nombre: `${c.handle}_${r.clip.replace(/\.[^.]+$/, "")}.mp4`, personaId: c.persona_id,
+          cuentas: [c.id], caption: r.caption, aprobar, onPct: (pct) => cambiar(i, { envio: { pct } }),
+        });
+        cambiar(i, { envio: { pct: 100, ok: true } });
+      } catch (e) {
+        cambiar(i, { envio: { pct: 0, error: (e as Error).message } });
+      }
+    }
+    setEnviando(false);
+  };
+
+  const limpiar = () => {
+    resultados.forEach((r) => URL.revokeObjectURL(r.url));
+    setResultados([]); setStatus(""); setPct(0);
+  };
+
+  const enviados = resultados.filter((r) => r.envio?.ok).length;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <ToolHeader
+        icon={<Wand2 size={20} />}
+        title="Crear por cuenta"
+        subtitle="Sube tus clips, elige las cuentas y cada video sale con la plantilla de su cuenta: sus colores, su gancho, sus subtítulos y su caption. Revisa cómo se ve en cada red, quita los que no sirvan y envía el resto a la granja."
+      />
+
+      {espacios === null ? (
+        <p className="text-sm text-mute"><Loader2 size={14} className="mr-2 inline animate-spin" />Cargando tu granja…</p>
+      ) : !espacios.length ? (
+        <TarjetaPro whatsapp={whatsapp} editor={false} />
+      ) : (
+        <>
+          <VideoPicker
+            multiple maxMB={MAX_FILE_MB} disabled={running} onFiles={addFiles} onError={setError}
+            title="Arrastra tus clips aquí o haz clic para elegirlos"
+            hint={`MP4, MOV o WebM · máx. ${MAX_FILE_MB} MB por clip · con varios clips, se reparten entre las cuentas`}
+          />
+
+          {files.length > 0 && (
+            <ul className="card mt-3 divide-y divide-line px-5 py-1">
+              {files.map((f, i) => (
+                <li key={f.name} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <span className="truncate"><span className="mr-2 text-xs text-mute">Clip {i + 1}</span>{f.name}</span>
+                  <span className="flex shrink-0 items-center gap-3 text-xs text-mute">
+                    {fmtMB(f.size)}
+                    {!running && <button onClick={() => setFiles((p) => p.filter((x) => x.name !== f.name))} aria-label="Quitar" className="hover:text-red-400"><X size={15} /></button>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="card mt-4 space-y-5 p-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold">Cuentas</p>
+                <p className="text-xs text-mute">Elige para quién es. Toca <Palette size={11} className="inline" /> para ver o cambiar la plantilla de una cuenta.</p>
+              </div>
+              {espacios.length > 1 && (
+                <select value={espacio} onChange={(e) => { localStorage.setItem(LS_ESPACIO, e.target.value); setEspacio(e.target.value); }} disabled={running} className="input !w-auto !py-1.5 text-sm">
+                  {espacios.map((e) => <option key={e.owner} value={e.owner}>{e.rol === "owner" ? "Mi granja" : `${e.nombre} (editor)`}</option>)}
+                </select>
+              )}
+            </div>
+
+            {faltaSql && (
+              <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-200">
+                Las plantillas aún no se pueden guardar (falta activar la base de datos). Mientras, cada cuenta usa su plantilla de fábrica.
+              </p>
+            )}
+
+            {!conPersona.length ? (
+              <p className="text-sm text-mute">Aún no hay personas con cuentas. <Link href="/editar/revisar?s=personas" className="text-brand-2 hover:underline">Crear personas y cuentas</Link></p>
+            ) : (
+              <div className="max-h-96 space-y-3 overflow-y-auto rounded-xl border border-line p-3">
+                {personas.map((p) => {
+                  const deP = conPersona.filter((c) => c.persona_id === p.id);
+                  if (!deP.length) return null;
+                  const todas = deP.every((c) => elegidas.includes(c.id));
+                  return (
+                    <div key={p.id}>
+                      <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                        <input type="checkbox" checked={todas} onChange={() => togglePersona(p.id)} disabled={running} /> {p.name}
+                      </label>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5 pl-6">
+                        {deP.map((c) => {
+                          const on = elegidas.includes(c.id);
+                          return (
+                            <span key={c.id} className={`chip !gap-0 !p-0 ${on ? "chip-on" : ""}`}>
+                              <button onClick={() => toggle(c.id)} disabled={running} className="flex items-center gap-1.5 py-1 pr-1 pl-2.5">
+                                <Puntos p={plantillaDe(c.id)} /> @{c.handle} <span className="text-mute">· {RED_CRM[c.network]}</span>
+                              </button>
+                              <button onClick={() => setEditando(c)} disabled={running} aria-label={`Plantilla de @${c.handle}`} title="Plantilla de la cuenta" className="border-l border-line px-2 py-1 text-mute hover:text-brand-2">
+                                <Palette size={13} />
+                              </button>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {nGanchos > 0 && (
+              <label className="block text-sm">
+                <span className="font-semibold">¿De qué trata el video?</span>
+                <span className="block text-xs text-mute">La IA lo usa para escribir un gancho distinto para cada una de las {nGanchos} cuenta{nGanchos === 1 ? "" : "s"} con gancho.</span>
+                <input value={tema} onChange={(e) => setTema(e.target.value)} maxLength={600} disabled={running} placeholder="Ej.: rutina de 10 minutos para bajar de peso en casa" className="input mt-2" />
+              </label>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <p className="text-sm">
+                {lista.length} video{lista.length === 1 ? "" : "s"}
+                {files.length > 1 && lista.length > 0 && <span className="text-mute"> · {files.length} clips repartidos</span>} ·{" "}
+                {costo ? <span className="font-semibold text-brand-2">{costo} créditos</span> : <span className="font-semibold text-emerald-400">Gratis</span>}
+              </p>
+              {!running ? (
+                <button onClick={crear} disabled={!files.length || !lista.length} className="btn-primary">
+                  <Sparkles size={16} /> Crear {lista.length || ""} video{lista.length === 1 ? "" : "s"}
+                </button>
+              ) : (
+                <button onClick={() => { cancelRef.current = true; setStatus("Cancelando al terminar el video en curso…"); }} className="btn-ghost text-red-400">
+                  <X size={15} /> Cancelar
+                </button>
+              )}
+            </div>
+            {!files.length && <p className="text-xs text-mute">Primero sube uno o más clips.</p>}
+          </div>
+        </>
+      )}
+
+      {(running || status) && (
+        <div className="card mt-4 p-5">
+          <div className="mb-3 flex items-center gap-2 text-sm">
+            {running && <Loader2 size={15} className="animate-spin text-brand-2" />}
+            <span className="flex-1">{status}</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-panel-2">
+            <div className="h-full bg-gradient-to-r from-brand to-brand-2 transition-all" style={{ width: `${pct}%` }} />
+          </div>
+          <p className="mt-1 text-right text-xs text-mute">{pct}% · se procesa en tu computadora, deja esta pestaña abierta</p>
+        </div>
+      )}
+
+      {error && <div className="mt-4"><ErrorBox msg={error} onClose={() => setError(null)} /></div>}
+
+      {resultados.length > 0 && (
+        <div className="card mt-4 space-y-4 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 font-semibold">
+              <CheckCircle2 size={17} className="text-emerald-400" /> {resultados.length} videos · así se ven en cada red
+            </p>
+            {!running && !enviando && <button onClick={limpiar} className="btn-ghost !py-2 text-xs"><Trash2 size={14} /> Limpiar</button>}
+          </div>
+          <p className="text-xs text-mute">Desmarca los que no quieras enviar. Puedes corregir el caption antes de enviarlo.</p>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {resultados.map((r, i) => {
+              const c = cuentaPorId.get(r.cuentaId);
+              if (!c) return null;
+              return (
+                <div key={`${r.cuentaId}-${i}`} className={`space-y-2 rounded-2xl border p-3 transition ${r.incluir ? "border-line" : "border-line opacity-45"}`}>
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <label className="flex min-w-0 cursor-pointer items-center gap-2">
+                      <input type="checkbox" checked={r.incluir} disabled={enviando || !!r.envio?.ok} onChange={(e) => cambiar(i, { incluir: e.target.checked })} className="h-4 w-4 accent-cyan-400" />
+                      <span className="truncate font-semibold">@{c.handle}</span>
+                    </label>
+                    <span className="shrink-0 text-[11px] text-mute">{personaNombre(c.persona_id)} · {RED_CRM[c.network]}</span>
+                  </div>
+                  <Telefono red={c.network} src={r.url} handle={c.handle} caption={r.caption} zonas={false} />
+                  <textarea value={r.caption} onChange={(e) => cambiar(i, { caption: e.target.value })} disabled={enviando || !!r.envio?.ok} rows={3} maxLength={2200} className="input text-xs" aria-label="Caption" />
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate text-mute">{r.clip}</span>
+                    {r.envio?.ok ? (
+                      <span className="flex items-center gap-1 text-emerald-400"><CheckCircle2 size={13} /> Enviado</span>
+                    ) : r.envio?.error ? (
+                      <span className="flex items-center gap-1 text-red-400" title={r.envio.error}><XCircle size={13} /> {r.envio.error.slice(0, 40)}</span>
+                    ) : r.envio ? (
+                      <span className="text-brand-2">Subiendo {r.envio.pct}%</span>
+                    ) : (
+                      <a href={r.url} download={`${c.handle}.mp4`} className="flex items-center gap-1 text-mute hover:text-ink"><Download size={13} /> Descargar</a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" checked={aprobar} onChange={(e) => setAprobar(e.target.checked)} disabled={enviando} className="h-4 w-4 accent-cyan-400" />
+              Aprobar y enviar ya <span className="text-xs text-mute">(si no, quedan en revisión)</span>
+            </label>
+            <div className="flex items-center gap-3">
+              {enviados > 0 && <Link href="/editar/revisar" className="text-xs text-brand-2 hover:underline">Ver en Enviados y revisión</Link>}
+              <button onClick={enviar} disabled={!aEnviar.length || enviando || running} className="btn-primary">
+                {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+                {aEnviar.length ? `Enviar ${aEnviar.length} a la granja` : enviados ? "Todo enviado" : "Elige al menos uno"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editando && (
+        <EditorPlantilla
+          espacio={espacio} cuenta={editando} plantilla={plantillaDe(editando.id)} muestra={muestra}
+          onGuardada={(p) => setPlantillas((x) => ({ ...x, [editando.id]: p }))}
+          onClose={() => setEditando(null)}
+        />
+      )}
+    </div>
+  );
+}
