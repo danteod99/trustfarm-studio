@@ -17,13 +17,15 @@ interface Props {
   muestra?: string | null;
   onGuardada: (p: Plantilla) => void;
   onClose: () => void;
+  /** Cómo guardar (por defecto, PUT directo a la API). */
+  guardar?: (p: Plantilla) => Promise<Plantilla>;
 }
 
 const FONDO = "linear-gradient(160deg,#f59e0b 0%,#ef4444 30%,#a855f7 60%,#0ea5e9 100%)";
 
 // Plantilla de una cuenta: colores (look), zoom, velocidad, gancho con IA, subtítulos, marca de agua y caption.
 // Se configura una vez; luego en «Crear por cuenta» cada video sale con la plantilla de su cuenta.
-export default function EditorPlantilla({ espacio, cuenta, plantilla, muestra, onGuardada, onClose }: Props) {
+export default function EditorPlantilla({ espacio, cuenta, plantilla, muestra, onGuardada, onClose, guardar: guardarFn }: Props) {
   const [p, setP] = useState<Plantilla>(plantilla);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,8 +39,8 @@ export default function EditorPlantilla({ espacio, cuenta, plantilla, muestra, o
   const guardar = async () => {
     setGuardando(true); setError(null);
     try {
-      const d = await crmFetch(espacio, "plantillas", { method: "PUT", json: { cuenta_id: cuenta.id, plantilla: p } });
-      onGuardada(d.plantilla as Plantilla);
+      const nueva = guardarFn ? await guardarFn(p) : ((await crmFetch(espacio, "plantillas", { method: "PUT", json: { cuenta_id: cuenta.id, plantilla: p } })).plantilla as Plantilla);
+      onGuardada(nueva);
       onClose();
     } catch (e) { setError((e as Error).message); } finally { setGuardando(false); }
   };

@@ -11,6 +11,9 @@ import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
 import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
 import { useEditar } from "@/app/editar/EditarContexto";
+import { useCuenta, usePreconfig } from "@/app/editar/CuentaContexto";
+import { GuardarPreconfig } from "@/app/editar/BarraCuenta";
+import { assDePlantilla, getLook, type Plantilla as PlantillaCuenta } from "@/app/lib/plantillas";
 import PantallaReal from "@/app/editar/variaciones/PantallaReal";
 import { MAX_AUDIO_BYTES } from "@/app/lib/editar";
 import {
@@ -120,6 +123,19 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
     } catch { /* canceló */ }
   };
 
+  // Cuenta elegida arriba: carga sus opciones guardadas (o los subtítulos según su plantilla).
+  const { cuenta, plantilla: pCuenta } = useCuenta();
+  usePreconfig("variaciones", (g, p) => {
+    if (!g) { setSubsOn(p.subtitulos.activo); return; }
+    if (typeof g.numVars === "number") setNumVars(Math.max(1, Math.min(MAX_VARIATIONS, Math.round(g.numVars))));
+    if (typeof g.subsOn === "boolean") setSubsOn(g.subsOn);
+    if (typeof g.logoPos === "string" && g.logoPos in LOGO_POSITIONS) setLogoPos(g.logoPos as LogoPos);
+    if (typeof g.pantallaOn === "boolean") setPantallaOn(g.pantallaOn);
+    if (typeof g.pantalla === "string") setPantalla(g.pantalla as FiltroDispositivo);
+  });
+  /** Estilo de la cuenta para el ASS (sin gancho: aquí no hay tema; la velocidad varía por versión). */
+  const estiloCuenta: PlantillaCuenta | null = cuenta && pCuenta ? { ...pCuenta, velocidad: 1, gancho: { ...pCuenta.gancho, activo: false } } : null;
+
   const total = files.length * numVars;
   const cost = subsOn ? files.length * subsCost : 0;
 
@@ -140,7 +156,7 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
       const { ffmpeg, multiThread } = await loadEngine(setStatus);
       setEngineInfo(multiThread ? "Motor multihilo" : "Motor de un hilo");
       if (logo) await writeInput(ffmpeg, "logo.png", logo);
-      if (subsOn) await mountFont(ffmpeg);
+      if (subsOn || estiloCuenta?.marca.activo) await mountFont(ffmpeg);
 
       for (let fi = 0; fi < files.length && !cancelRef.current; fi++) {
         const file = files[fi];
@@ -170,24 +186,34 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
               if (res.ok) {
                 const words: SubWord[] = d.words || [];
                 const segments: SubSegment[] = d.segments || [];
-                if (words.length || segments.length) ass = buildAss(info.w, info.h, words, segments);
+                if (words.length || segments.length) {
+                  ass = estiloCuenta
+                    ? assDePlantilla(info.w, info.h, estiloCuenta, { words, segments, handle: cuenta!.handle })
+                    : buildAss(info.w, info.h, words, segments);
+                }
               } else {
                 setError(`Subtítulos: ${d.error || "no se pudo transcribir"}. Las variaciones salen sin subtítulos.`);
                 if (res.status === 402) subsActive = false; // sin saldo: el resto sale sin subtítulos
               }
             }
           }
-          if (ass) await writeInput(ffmpeg, "sub.ass", ass);
         }
+        // Marca de agua de la cuenta aunque no haya subtítulos.
+        if (!ass && estiloCuenta?.marca.activo) {
+          const info = await getVideoInfo(file);
+          ass = assDePlantilla(info.w, info.h, { ...estiloCuenta, subtitulos: { ...estiloCuenta.subtitulos, activo: false } }, { handle: cuenta!.handle });
+        }
+        if (ass) await writeInput(ffmpeg, "sub.ass", ass);
 
         for (let vi = 0; vi < numVars && !cancelRef.current; vi++) {
           ratio = 0;
           setStatus(`Video ${fi + 1}/${files.length} · variación ${vi + 1}/${numVars}`);
           let blob = await renderVariation(ffmpeg, {
             // El perfil 0 es el original sin cambios: se empieza en el 1, con zoom y velocidad leves.
-            profile: getProfile(vi + 1),
-            zoom: Number((1 + ((vi * 3 + 1) % 7) * 0.01).toFixed(2)),
-            speed: Number((0.97 + ((vi * 5 + 3) % 7) * 0.01).toFixed(2)),
+            // Con cuenta elegida, la versión 1 sale con los colores, zoom y velocidad de su plantilla.
+            profile: vi === 0 && pCuenta && cuenta ? getLook(pCuenta.look).perfil : getProfile(vi + 1),
+            zoom: vi === 0 && pCuenta && cuenta ? pCuenta.zoom : Number((1 + ((vi * 3 + 1) % 7) * 0.01).toFixed(2)),
+            speed: vi === 0 && pCuenta && cuenta ? pCuenta.velocidad : Number((0.97 + ((vi * 5 + 3) % 7) * 0.01).toFixed(2)),
             assPath: ass ? "sub.ass" : undefined,
             logoPath: logo ? "logo.png" : undefined,
             logoPos,
@@ -351,9 +377,12 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
               {cost ? <span className="font-semibold text-brand-2">{cost} créditos</span> : <span className="font-semibold text-emerald-400">Gratis</span>}
             </p>
             {!running ? (
-              <button onClick={run} className="btn-primary">
-                <Copy size={16} /> Hacer {total} variacion{total === 1 ? "" : "es"}
-              </button>
+              <span className="flex flex-wrap items-center gap-2">
+                <GuardarPreconfig herramienta="variaciones" valores={{ numVars, subsOn, logoPos, pantallaOn, pantalla }} />
+                <button onClick={run} className="btn-primary">
+                  <Copy size={16} /> Hacer {total} variacion{total === 1 ? "" : "es"}
+                </button>
+              </span>
             ) : (
               <button onClick={() => { cancelRef.current = true; setStatus("Cancelando al terminar la variación en curso…"); }} className="btn-ghost text-red-400">
                 <X size={15} /> Cancelar

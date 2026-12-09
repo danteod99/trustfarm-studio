@@ -16,6 +16,9 @@ import { useEditar } from "@/app/editar/EditarContexto";
 import { Link2 } from "lucide-react";
 import { YT_RE, type ClipResult, type JobResult } from "@/app/lib/clips";
 import EstiloClipsPanel from "./EstiloClips";
+import { usePreconfig } from "@/app/editar/CuentaContexto";
+import { GuardarPreconfig } from "@/app/editar/BarraCuenta";
+import { hexDe } from "@/app/lib/plantillas";
 import { buildZip } from "@/app/granja/zip";
 import BarraCargaT from "@/app/components/BarraCargaT";
 import { estimarClipSeg, type RitmoClips } from "@/app/lib/eta-clips";
@@ -147,6 +150,25 @@ export default function Clips({ precio, precioVariacion, limite }: { precio: num
       if (raw) setEstilo(sanitizeEstilo(JSON.parse(raw)));
     } catch { /* noop */ }
   }, []);
+  // Cuenta elegida arriba: sus opciones de clipeo guardadas; si no tiene, los colores de su plantilla.
+  usePreconfig("clips", (g, p) => {
+    if (!g) {
+      setSubs(p.subtitulos.activo);
+      setEstilo((e) => ({
+        ...e,
+        subs: { ...e.subs, color: hexDe(p.subtitulos.color), position: p.subtitulos.posicion === "centro" ? "center" : "bottom" },
+        title: { ...e.title, color: hexDe(p.gancho.color) },
+      }));
+      return;
+    }
+    if (typeof g.numClips === "number") setNumClips(Math.max(1, Math.min(15, Math.round(g.numClips))));
+    if (typeof g.subs === "boolean") setSubs(g.subs);
+    if (typeof g.conTitulo === "boolean") setConTitulo(g.conTitulo);
+    if (g.framing === "auto" || g.framing === "fit") setFraming(g.framing);
+    if (g.preset === "standard" || g.preset === "short") setPreset(g.preset);
+    if (g.estilo) setEstilo(sanitizeEstilo(g.estilo));
+  });
+
   const cambiarEstilo = (e: EstiloClips) => {
     setEstilo(e);
     try { localStorage.setItem("trustclip_estilo", JSON.stringify(e)); } catch { /* sin espacio: no se recuerda */ }
@@ -440,6 +462,7 @@ export default function Clips({ precio, precioVariacion, limite }: { precio: num
                 {uploading ? <Loader2 size={16} className="animate-spin" /> : file ? <Upload size={16} /> : <Link2 size={16} />}
                 {file ? "Subir y sacar clips" : uploading ? "Enviando…" : "Sacar clips del link"}
               </button>
+              <GuardarPreconfig herramienta="clips" valores={{ numClips, subs, conTitulo, framing, preset, estilo }} disabled={uploading} />
               <span className="text-sm">Costo: <span className="font-semibold text-brand-2">{precio} créditos</span> por video</span>
               <span className="text-sm">
                 Tus clips estarán en <span className="font-semibold text-brand-2">{estimadoTxt}</span>

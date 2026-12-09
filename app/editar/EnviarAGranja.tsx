@@ -7,6 +7,7 @@ import { RED_CRM, repartir, type ModoReparto } from "@/app/lib/crm-core";
 import { crmFetch, type Cuenta, type Espacio, type Persona } from "@/app/editar/revisar/tipos";
 import { enviarVideo } from "@/app/editar/revisar/subir";
 import TarjetaPro from "@/app/editar/revisar/TarjetaPro";
+import { useCuenta } from "@/app/editar/CuentaContexto";
 
 export interface VideoParaEnviar {
   nombre: string;
@@ -47,6 +48,8 @@ export default function EnviarAGranja({ videos, etiqueta = "Enviar a la granja",
 interface Estado { i: number; pct: number; ok?: boolean; error?: string }
 
 function Panel({ videos, onClose }: { videos: VideoParaEnviar[]; onClose: () => void }) {
+  // La cuenta elegida arriba en Editar ya viene marcada.
+  const elegida = useCuenta();
   const [espacios, setEspacios] = useState<Espacio[] | null>(null);
   const [whatsapp, setWhatsapp] = useState("");
   const [espacio, setEspacio] = useState("");
@@ -68,14 +71,18 @@ function Panel({ videos, onClose }: { videos: VideoParaEnviar[]; onClose: () => 
       setWhatsapp(d.whatsapp ?? "");
       setEspacios(lista);
       const guardado = localStorage.getItem(LS_ESPACIO);
-      setEspacio((lista.find((e) => e.owner === guardado) ?? lista.find((e) => e.rol === "editor") ?? lista[0])?.owner ?? "");
+      setEspacio((lista.find((e) => e.owner === elegida.espacio) ?? lista.find((e) => e.owner === guardado) ?? lista.find((e) => e.rol === "editor") ?? lista[0])?.owner ?? "");
     });
   }, []);
 
   useEffect(() => {
     if (!espacio) return;
     crmFetch(espacio, "personas")
-      .then((d) => { setPersonas(d.personas ?? []); setCuentas(d.cuentas ?? []); setElegidas([]); })
+      .then((d) => {
+        setPersonas(d.personas ?? []); setCuentas(d.cuentas ?? []);
+        const a = elegida.activa;
+        setElegidas(a && (d.cuentas ?? []).some((c: Cuenta) => c.id === a && c.persona_id) ? [a] : []);
+      })
       .catch((e) => setError((e as Error).message));
   }, [espacio]);
 

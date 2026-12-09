@@ -11,6 +11,7 @@ import { CheckCircle2, Download, Loader2, Palette, RotateCcw, Save, Send, Sparkl
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
 import { useEditar } from "@/app/editar/EditarContexto";
+import { useCuenta } from "@/app/editar/CuentaContexto";
 import TarjetaPro from "@/app/editar/revisar/TarjetaPro";
 import Telefono from "@/app/editar/revisar/Telefono";
 import { enviarVideo } from "@/app/editar/revisar/subir";
@@ -125,8 +126,14 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
   const personaNombre = (id: string | null) => personas.find((p) => p.id === id)?.name ?? "";
   const cuentaPorId = new Map(cuentas.map((c) => [c.id, c]));
 
+  // La cuenta elegida en las otras herramientas de Editar llega elegida aquí (y al revés).
+  const ctx = useCuenta();
+  useEffect(() => {
+    if (!activa && ctx.activa && ctx.espacio === espacio && cuentas.some((c) => c.id === ctx.activa)) elegirActiva(ctx.activa);
+  }, [ctx.activa, ctx.espacio, espacio, cuentas]); // eslint-disable-line react-hooks/exhaustive-deps
   const elegirActiva = (id: string) => {
     setActiva(id); setGuardado(false);
+    if (ctx.espacio === espacio) ctx.setActiva(id);
     if (id) setElegidas((e) => (e.includes(id) ? e : [...e, id]));
   };
   const cuentaActiva = cuentaPorId.get(activa) ?? null;
@@ -140,8 +147,10 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
     if (!activa || !pActiva) return;
     setGuardando(true); setError(null);
     try {
-      const d = await crmFetch(espacio, "plantillas", { method: "PUT", json: { cuenta_id: activa, plantilla: pActiva } });
-      setPlantillas((x) => ({ ...x, [activa]: d.plantilla }));
+      const nueva = ctx.espacio === espacio
+        ? await ctx.guardarPlantilla(activa, pActiva)
+        : ((await crmFetch(espacio, "plantillas", { method: "PUT", json: { cuenta_id: activa, plantilla: pActiva } })).plantilla as Plantilla);
+      setPlantillas((x) => ({ ...x, [activa]: nueva }));
       setAjustes((a) => { const { [activa]: _, ...resto } = a; return resto; });
       setGuardado(true);
     } catch (e) { setError((e as Error).message); } finally { setGuardando(false); }
