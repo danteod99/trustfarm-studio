@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Copy, Download, FolderDown, ImagePlus, Loader2, Trash2, X } from "lucide-react";
+import { Check, CheckCircle2, Copy, Download, FolderDown, ImagePlus, Loader2, Trash2, X } from "lucide-react";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
 import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
@@ -15,6 +15,7 @@ import { useCuenta, usePreconfig } from "@/app/editar/CuentaContexto";
 import { GuardarPreconfig } from "@/app/editar/BarraCuenta";
 import { assDePlantilla, getLook, type Plantilla as PlantillaCuenta } from "@/app/lib/plantillas";
 import PantallaReal from "@/app/editar/variaciones/PantallaReal";
+import Telefono from "@/app/editar/revisar/Telefono";
 import { MAX_AUDIO_BYTES } from "@/app/lib/editar";
 import {
   LOGO_POSITIONS, buildAss, downloadBlobUrl, execLogged, extractAudioMp3, fmtMB, getProfile, getVideoInfo,
@@ -36,7 +37,7 @@ const MAX_VARIATIONS = 50;
 interface DirWritable { write: (b: Blob) => Promise<void>; close: () => Promise<void> }
 interface DirHandle { name: string; getFileHandle: (n: string, o: { create: boolean }) => Promise<{ createWritable: () => Promise<DirWritable> }> }
 
-interface ResultItem { name: string; url: string; size: string; saved?: boolean }
+interface ResultItem { name: string; url: string; size: string; saved?: boolean; aprobada?: boolean }
 interface VideoResult { source: string; items: ResultItem[] }
 
 /** ¿El video ya trae subtítulos? (pista embebida o quemados en la imagen, revisado con IA). */
@@ -267,6 +268,14 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
   };
 
   const made = results.reduce((a, v) => a + v.items.length, 0);
+  const aprobadas = results.flatMap((v) => v.items.filter((i) => i.aprobada && i.url));
+  /** ✓ marca la versión como aprobada; ✗ la descarta. */
+  const marcar = (source: string, name: string, aprobada: boolean | null) => setResults((rs) => rs.map((v) => v.source !== source ? v : {
+    ...v,
+    items: aprobada === null
+      ? v.items.filter((i) => { if (i.name === name && i.url) URL.revokeObjectURL(i.url); return i.name !== name; })
+      : v.items.map((i) => (i.name === name ? { ...i, aprobada } : i)),
+  }).filter((v) => v.items.length));
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -424,7 +433,8 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
               )}
               <EnviarAGranja
                 className="!py-2 text-xs"
-                videos={results.flatMap((v) => v.items.filter((i) => i.url).map((i) => ({ nombre: i.name, obtener: () => blobDeUrl(i.url) })))}
+                etiqueta={aprobadas.length ? `Enviar ${aprobadas.length} aprobada${aprobadas.length === 1 ? "" : "s"}` : "Enviar todas a la granja"}
+                videos={(aprobadas.length ? aprobadas : results.flatMap((v) => v.items.filter((i) => i.url))).map((i) => ({ nombre: i.name, obtener: () => blobDeUrl(i.url) }))}
               />
               {!running && <button onClick={clear} className="btn-ghost !py-2 text-xs"><Trash2 size={14} /> Limpiar</button>}
             </div>
@@ -433,13 +443,13 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
             <div key={v.source} className="mb-4">
               <p className="mb-2 text-xs font-semibold text-mute">{v.source}</p>
               {/* Cada versión se ve antes de descargarla: así se revisa cuál vale la pena. */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {v.items.map((it) => {
                   const label = it.name.match(/_v(\d+)(?:_[^.]*)?\.mp4$/)?.[1];
                   return (
-                    <div key={it.name} className="flex flex-col overflow-hidden rounded-xl border border-line bg-panel-2">
+                    <div key={it.name} className={`flex flex-col overflow-hidden rounded-2xl border bg-panel-2 p-2 ${it.aprobada ? "border-emerald-500 ring-1 ring-emerald-500" : "border-line"}`}>
                       {it.url ? (
-                        <video src={it.url} controls playsInline preload="metadata" className="aspect-[9/16] w-full bg-black object-contain" />
+                        <Telefono red={cuenta?.network ?? "tiktok"} src={it.url} handle={cuenta?.handle ?? "tu.cuenta"} caption="" zonas={false} />
                       ) : (
                         <div className="grid aspect-[9/16] w-full place-items-center bg-black/40 p-3 text-center text-[11px] text-mute">
                           Guardado en tu carpeta · ábrelo desde ahí
@@ -453,9 +463,19 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
                         {it.saved ? (
                           <span title="Guardado en tu carpeta"><CheckCircle2 size={16} className="text-emerald-400" /></span>
                         ) : (
-                          <a href={it.url} download={it.name} title="Descargar esta versión" className="btn-ghost !px-2.5 !py-1.5 text-xs">
-                            <Download size={13} /> Descargar
-                          </a>
+                          <span className="flex items-center gap-1.5">
+                            <button onClick={() => marcar(v.source, it.name, !it.aprobada)} title={it.aprobada ? "Quitar aprobación" : "Aprobar"} aria-label="Aprobar"
+                              className={`grid h-8 w-8 place-items-center rounded-full border transition ${it.aprobada ? "border-emerald-500 bg-emerald-500 text-black" : "border-emerald-500/60 text-emerald-400 hover:bg-emerald-500/15"}`}>
+                              <Check size={16} strokeWidth={3} />
+                            </button>
+                            <button onClick={() => marcar(v.source, it.name, null)} disabled={running} title="Eliminar" aria-label="Eliminar"
+                              className="grid h-8 w-8 place-items-center rounded-full border border-red-500/60 text-red-400 transition hover:bg-red-500/15">
+                              <X size={16} strokeWidth={3} />
+                            </button>
+                            <a href={it.url} download={it.name} title="Descargar esta versión" className="grid h-8 w-8 place-items-center rounded-full border border-line text-mute hover:text-ink">
+                              <Download size={14} />
+                            </a>
+                          </span>
                         )}
                       </div>
                     </div>
