@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileText, Link2, Loader2, MonitorUp, Play, Radio, Scissors, Smartphone, Sparkles, Square, Trophy, Zap } from "lucide-react";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
+import { usePreconfig } from "@/app/editar/CuentaContexto";
+import { GuardarPreconfig } from "@/app/editar/BarraCuenta";
 import { downloadBlobUrl } from "@/app/lib/video";
 import { buildZip } from "@/app/granja/zip";
 import {
@@ -65,6 +67,14 @@ export default function EnVivo() {
   const [creditos, setCreditos] = useState(0);
   const [buscando, setBuscando] = useState(false);
   const [host, setHost] = useState("");
+
+  // Cuenta elegida arriba: sus opciones guardadas de clipeo en vivo.
+  usePreconfig("envivo", (g) => {
+    if (!g) return;
+    if (typeof g.tipo === "string" && g.tipo in TIPOS_VIVO) setTipo(g.tipo as TipoVivo);
+    if (typeof g.idioma === "string" && IDIOMAS.some((x) => x.v === g.idioma)) setIdioma(g.idioma);
+    if (typeof g.exigencia === "number" && EXIGENCIAS.some((x) => x.v === g.exigencia)) setExigencia(g.exigencia);
+  });
 
   const playerRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);
@@ -397,6 +407,7 @@ export default function EnVivo() {
               </select>
             </div>
           </div>
+          <GuardarPreconfig herramienta="envivo" valores={{ tipo, idioma, exigencia }} />
           <p className="text-xs text-mute">
             {EN_VIVO_CREDITOS} créditos cada 10 minutos de transmisión (transcripción + IA que elige momentos). Los clips se arman en tu computadora: deja esta pestaña abierta.
           </p>

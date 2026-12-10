@@ -11,6 +11,9 @@ import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
 import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
 import { useEditar } from "@/app/editar/EditarContexto";
+import { useCuenta, usePreconfig } from "@/app/editar/CuentaContexto";
+import { GuardarPreconfig } from "@/app/editar/BarraCuenta";
+import { assDePlantilla } from "@/app/lib/plantillas";
 import { MAX_AUDIO_BYTES } from "@/app/lib/editar";
 import {
   buildAss, casiTodoSilencio, costoCortos, duracionTotal, execLogged, extractAudioMp3, fmtMB, getVideoInfo, guardarRetomas, guardarTranscripcion,
@@ -48,6 +51,17 @@ export default function Cortos({ precios }: { precios: { transcripcion: number; 
   const pagadoRef = useRef<CacheCortos | null>(null);
 
   useEffect(() => () => { if (result?.url) URL.revokeObjectURL(result.url); }, [result]);
+
+  // Cuenta elegida arriba: sus opciones guardadas o, si no hay, los subtítulos según su plantilla.
+  const { cuenta, plantilla: pCuenta } = useCuenta();
+  usePreconfig("cortos", (g, p) => {
+    if (!g) { setSubsOn(p.subtitulos.activo); return; }
+    if (typeof g.cutRetakes === "boolean") setCutRetakes(g.cutRetakes);
+    if (typeof g.condense === "boolean") setCondense(g.condense);
+    if (typeof g.cutSilences === "boolean") setCutSilences(g.cutSilences);
+    if (typeof g.subsOn === "boolean") setSubsOn(g.subsOn);
+    if (typeof g.musicVol === "number") setMusicVol(Math.min(0.5, Math.max(0.05, g.musicVol)));
+  });
 
   const cost = costoCortos(precios, pagadoRef.current, files, { cutRetakes, subsOn, condense });
   const yaPagado = !cost && costoCortos(precios, null, files, { cutRetakes, subsOn, condense }) > 0;
@@ -178,7 +192,11 @@ export default function Cortos({ precios }: { precios: { transcripcion: number; 
         });
         if (source.length) {
           await mountFont(ffmpeg);
-          await writeInput(ffmpeg, "sub.ass", buildAss(W, H, source, [], { secondary: "&H0000D3FF" }));
+          // Con cuenta elegida, los subtítulos salen con su color/tamaño/posición y su marca de agua.
+          const conCuenta = cuenta && pCuenta
+            ? assDePlantilla(W, H, { ...pCuenta, velocidad: 1, gancho: { ...pCuenta.gancho, activo: false }, subtitulos: { ...pCuenta.subtitulos, activo: true } }, { words: source, handle: cuenta.handle })
+            : "";
+          await writeInput(ffmpeg, "sub.ass", conCuenta || buildAss(W, H, source, [], { secondary: "&H0000D3FF" }));
           subsReady = true;
         }
       }
@@ -307,6 +325,7 @@ export default function Cortos({ precios }: { precios: { transcripcion: number; 
         <button onClick={run} disabled={!files.length || running} className="btn-primary">
           {running ? <><Loader2 size={16} className="animate-spin" /> Editando…</> : <><Scissors size={16} /> {files.length > 1 ? "Unir y editar" : "Editar video"}</>}
         </button>
+        <GuardarPreconfig herramienta="cortos" valores={{ cutRetakes, condense, cutSilences, subsOn, musicVol }} disabled={running} />
         <span className="text-sm">
           {cost ? <>Costo: <span className="font-semibold text-brand-2">{cost} créditos</span></> : <span className="font-semibold text-emerald-400">{yaPagado ? "Ya pagado: no se cobra de nuevo" : "Gratis"}</span>}
         </span>

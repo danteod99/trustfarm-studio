@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import Reproductor from "@/app/components/Reproductor";
 import { CheckCircle2, Download, FolderDown, Loader2, RefreshCw, Trash2, UserRound } from "lucide-react";
 import Bucles from "@/app/editar/Bucles";
+import { usePreconfig } from "@/app/editar/CuentaContexto";
+import { GuardarPreconfig } from "@/app/editar/BarraCuenta";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import type { JobResult } from "@/app/lib/clips";
 import SelectorVariacion, { SelectorVersiones, cuerpoVariacion, type SeleccionVariacion } from "@/app/editar/SelectorVariacion";
@@ -56,6 +58,14 @@ export default function Perfil({ precio, precioVariacion, limite }: { precio: nu
   const [detail, setDetail] = useState<{ job: Job; urls: Urls } | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [bajando, setBajando] = useState<{ job: string; hechos: number; total: number } | null>(null);
+
+  // Cuenta elegida arriba: sus opciones guardadas (cuántos videos, variación y versiones).
+  usePreconfig("perfil", (g) => {
+    if (!g) return;
+    if (typeof g.versiones === "number") setVersiones(Math.max(1, Math.round(g.versiones)));
+    if (g.sel && typeof g.sel === "object") setSel((s) => ({ ...s, ...(g.sel as Partial<SeleccionVariacion>) }));
+    if (g.seleccion && typeof g.seleccion === "object") setSeleccion((s) => ({ ...s, ...(g.seleccion as Partial<SeleccionOrden>) }));
+  });
 
   const handle = limpiarUsuario(usuario);
   const costo = sel.variacion ? precioVariacion : precio;
@@ -248,6 +258,7 @@ export default function Perfil({ precio, precioVariacion, limite }: { precio: nu
             {enviando ? <Loader2 size={16} className="animate-spin" /> : <UserRound size={16} />}
             {enviando ? "Enviando…" : "Bajar videos"}
           </button>
+          <GuardarPreconfig herramienta="perfil" valores={{ versiones, sel, seleccion }} disabled={enviando} />
           <span className="text-sm">Costo: <span className="font-semibold text-brand-2">{costo} créditos</span> por trabajo</span>
         </div>
       </div>

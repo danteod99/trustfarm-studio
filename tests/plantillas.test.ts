@@ -79,3 +79,8 @@ test("subtítulos siguen la velocidad de la cuenta", () => {
   const ass = assDePlantilla(1080, 1920, q, { handle: "x", segments: [{ start: 10.2, end: 12.24, text: "hola" }] });
   assert.match(ass, /Dialogue: 0,0:00:10\.00,0:00:12\.00,Caption/);
 });
+
+test("preconfiguraciones por herramienta: solo conocidas, objetos y con tope", () => {
+  const p = normalizarPlantilla({ herramientas: { clips: { numClips: 5 }, raro: { x: 1 }, cortos: [1], perfil: "x", envivo: { big: "x".repeat(800_000) } } }, "c1");
+  assert.deepEqual(p.herramientas, { clips: { numClips: 5 } });
+});

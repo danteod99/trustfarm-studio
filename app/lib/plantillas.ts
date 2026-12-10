@@ -56,6 +56,12 @@ export type Tamano = keyof typeof TAMANOS;
 
 // ---------------------------------------------------------------- plantilla
 
+/** Herramientas de Editar que guardan su preconfiguración por cuenta (opciones de cada una). */
+export const HERRAMIENTAS = ["variaciones", "cortos", "clips", "perfil", "envivo"] as const;
+export type Herramienta = (typeof HERRAMIENTAS)[number];
+/** Tope del JSON de todas las preconfiguraciones (el estilo de clips puede traer un logo en base64). */
+export const MAX_PRECONFIG = 700_000;
+
 export interface Plantilla {
   look: string;
   /** Zoom/recorte leve fijo de la cuenta (1.00–1.06). */
@@ -66,6 +72,8 @@ export interface Plantilla {
   subtitulos: { activo: boolean; color: ColorId; tamano: Tamano; posicion: "abajo" | "centro" };
   marca: { activo: boolean; texto: string };
   caption: { base: string; hashtags: string };
+  /** Opciones guardadas de cada herramienta para esta cuenta (cada herramienta las valida al cargarlas). */
+  herramientas: Partial<Record<Herramienta, Record<string, unknown>>>;
 }
 
 /** Hash estable de un texto → [0,1). */
@@ -93,7 +101,24 @@ export function plantillaPorDefecto(cuentaId: string): Plantilla {
     subtitulos: { activo: false, color: "amarillo", tamano: "m", posicion: "abajo" },
     marca: { activo: false, texto: "" },
     caption: { base: "", hashtags: "" },
+    herramientas: {},
   };
+}
+
+/** Solo herramientas conocidas, con objetos planos y sin pasar el tope. */
+export function normalizarHerramientas(raw: unknown): Plantilla["herramientas"] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Plantilla["herramientas"] = {};
+  let total = 0;
+  for (const h of HERRAMIENTAS) {
+    const v = (raw as Record<string, unknown>)[h];
+    if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+    const n = JSON.stringify(v).length;
+    if (total + n > MAX_PRECONFIG) continue;
+    total += n;
+    out[h] = v as Record<string, unknown>;
+  }
+  return out;
 }
 
 /** Lo guardado (o lo que manda el navegador) → plantilla completa y válida. */
@@ -125,6 +150,7 @@ export function normalizarPlantilla(raw: unknown, cuentaId: string): Plantilla {
     },
     marca: { activo: m.activo === true, texto: texto(m.texto, 40) },
     caption: { base: texto(c.base, 1500), hashtags: texto(c.hashtags, 300) },
+    herramientas: normalizarHerramientas(r.herramientas),
   };
 }
 
