@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CalendarClock, CheckCircle2, Loader2, Repeat, ShieldCheck } from "lucide-react";
-import { PACKS, PACK_PRUEBA, PLAN, getPack } from "@/app/lib/catalog";
+import { OFERTA_PRUEBA_ACTIVA, PACKS, PACK_PRUEBA, PLAN, getPack } from "@/app/lib/catalog";
 import { eventoStudio } from "@/app/lib/pixel";
 
 interface Me {
@@ -27,7 +27,7 @@ function reasonLabel(r: string) {
 export default function Credits() {
   const params = useSearchParams();
   const planOk = params.get("plan") === "ok";
-  const oferta = params.get("oferta") === "1";
+  const oferta = OFERTA_PRUEBA_ACTIVA && params.get("oferta") === "1";
   const paid = params.get("pago") === "ok" || planOk;
   const [me, setMe] = useState<Me | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
