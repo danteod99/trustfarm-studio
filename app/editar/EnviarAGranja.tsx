@@ -19,6 +19,8 @@ interface Props {
   videos: VideoParaEnviar[];
   etiqueta?: string;
   className?: string;
+  /** Ícono del botón (por defecto, el avión de enviar). */
+  icono?: React.ReactNode;
 }
 
 const LS_ESPACIO = "crm.espacio";
@@ -32,13 +34,13 @@ export async function blobDeUrl(url: string): Promise<Blob> {
 
 // Botón «Enviar a la granja» de cada herramienta de Editar: el editor elige para qué cuentas hizo los videos y se
 // envían a la PC de la granja (TrustFarm Desktop) por «Revisar y enviar». Requiere Pro (del dueño de la granja).
-export default function EnviarAGranja({ videos, etiqueta = "Enviar a la granja", className = "" }: Props) {
+export default function EnviarAGranja({ videos, etiqueta = "Enviar a la granja", className = "", icono }: Props) {
   const [abierto, setAbierto] = useState(false);
   if (!videos.length) return null;
   return (
     <>
       <button onClick={() => setAbierto(true)} className={`btn-primary ${className}`}>
-        <Send size={15} /> {etiqueta}
+        {icono ?? <Send size={15} />} {etiqueta}
       </button>
       {abierto && <Panel videos={videos} onClose={() => setAbierto(false)} />}
     </>

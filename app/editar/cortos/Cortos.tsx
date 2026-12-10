@@ -6,10 +6,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Captions, CheckCircle2, Download, Loader2, Music, Scissors, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Captions, Loader2, Music, Scissors, X } from "lucide-react";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
-import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
+import ResultadoCelular from "@/app/editar/ResultadoCelular";
 import { useEditar } from "@/app/editar/EditarContexto";
 import { useCuenta, usePreconfig } from "@/app/editar/CuentaContexto";
 import { GuardarPreconfig } from "@/app/editar/BarraCuenta";
@@ -341,19 +341,11 @@ export default function Cortos({ precios }: { precios: { transcripcion: number; 
       {error && <div className="mt-4"><ErrorBox msg={error} onClose={() => setError(null)} /></div>}
 
       {result && (
-        <div className="card mt-5 border-emerald-500/40 p-5">
-          <p className="mb-3 flex flex-wrap items-center gap-2 font-semibold">
-            <CheckCircle2 size={17} className="text-emerald-400" /> Corto editado
-            <span className="text-xs font-normal text-mute">
-              {result.origDur ? `${Math.round(result.origDur)} s → ${Math.round(result.newDur)} s · ` : ""}{result.size}
-            </span>
-          </p>
-          <video src={result.url} controls className="max-h-[480px] w-full rounded-xl bg-black" />
-          <div className="mt-4 flex flex-wrap gap-2">
-            <a href={result.url} download={result.name} className="btn-ghost"><Download size={16} /> Descargar</a>
-            <EnviarAGranja videos={[{ nombre: result.name, obtener: () => blobDeUrl(result.url) }]} />
-          </div>
-        </div>
+        <ResultadoCelular
+          url={result.url} nombre={result.name} titulo="Corto editado"
+          detalle={`${result.origDur ? `${Math.round(result.origDur)} s → ${Math.round(result.newDur)} s · ` : ""}${result.size}`}
+          onEliminar={() => setResult(null)}
+        />
       )}
     </div>
   );
