@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, Check, Clapperboard, ImageIcon, Link2, Lock, Scissors, Sparkles, Zap } from "lucide-react";
-import { PACK_PRUEBA, creditCost, getModel } from "@/app/lib/catalog";
+import { OFERTA_PRUEBA_ACTIVA, PACK_PRUEBA, creditCost, getModel } from "@/app/lib/catalog";
+import { redirect } from "next/navigation";
 import { EDITAR_PRECIOS } from "@/app/lib/editar";
 import { EventoAlVer } from "@/app/components/PixelStudio";
 import BotonGoogle, { LogoGoogle } from "./BotonGoogle";
@@ -115,6 +116,8 @@ function Telefono({ v, className = "", delay = "0s" }: { v: string; className?: 
 }
 
 export default function PruebaPage() {
+  // Oferta apagada (10-12-2026): quien llegue por un anuncio viejo va a los precios (plan $20).
+  if (!OFERTA_PRUEBA_ACTIVA) redirect("/#precios");
   return (
     <div className="overflow-x-clip pb-24 md:pb-0">
       <EventoAlVer evento="ViewContent" datos={{ content_name: "oferta-1", value: P, currency: "USD" }} />

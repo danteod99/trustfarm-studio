@@ -1,5 +1,5 @@
 import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
-import { getPack } from "@/app/lib/catalog";
+import { getPack, OFERTA_PRUEBA_ACTIVA } from "@/app/lib/catalog";
 import { BRAND, SITE_URL } from "@/app/lib/brand";
 import { clienteStripe } from "@/app/lib/cliente-stripe";
 import { stripe } from "@/app/lib/stripe";
@@ -15,6 +15,9 @@ export async function POST(req: Request) {
   const pack = getPack(String(packId || ""));
   if (!pack) return Response.json({ error: "Paquete no válido." }, { status: 400 });
 
+  if (pack.id === "prueba" && !OFERTA_PRUEBA_ACTIVA) {
+    return Response.json({ error: "La oferta de $1 ya no está disponible. Mira el plan mensual de $20." }, { status: 410 });
+  }
   if (pack.id === "prueba" && (await yaUsoPrueba(user.id))) {
     return Response.json({ error: "La oferta de $1 es de una sola compra por cuenta. Elige un paquete." }, { status: 409 });
   }

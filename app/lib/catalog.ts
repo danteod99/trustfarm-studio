@@ -293,6 +293,9 @@ export const PACKS: Pack[] = [
  */
 export const PACK_PRUEBA: Pack = { id: "prueba", name: "Prueba", credits: 100, priceUsd: 1 };
 
+/** 10-12-2026 (Dante): oferta de $1 APAGADA; la entrada vuelve a ser el plan mensual de $20. Poner true para reactivarla. */
+export const OFERTA_PRUEBA_ACTIVA = false;
+
 /** Plan mensual (Stripe Billing, precio STRIPE_SUB_PRICE_ID). Los créditos se acumulan como los de los paquetes. */
 export const PLAN = { id: "mensual", name: "Plan mensual", priceUsd: 20, credits: 2600, bonus: "+30 %" } as const;
 
