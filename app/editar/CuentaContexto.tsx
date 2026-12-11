@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { crmFetch, type Cuenta, type Espacio, type Persona } from "@/app/editar/revisar/tipos";
 import { plantillaPorDefecto, type Herramienta, type Plantilla } from "@/app/lib/plantillas";
@@ -30,12 +31,14 @@ interface Ctx {
   preconfig: (h: Herramienta) => Record<string, unknown> | null;
   guardarPreconfig: (h: Herramienta, valores: Record<string, unknown>) => Promise<void>;
   faltaSql: boolean;
+  /** Vuelve a pedir personas/cuentas/plantillas (p. ej. tras agregar una persona en «Personas y cuentas»). */
+  recargar: () => Promise<void>;
 }
 
 const vacio: Ctx = {
   pro: null, espacios: [], espacio: "", setEspacio: () => {}, personas: [], cuentas: [], activa: "", setActiva: () => {},
   cuenta: null, plantillaDe: plantillaPorDefecto, plantilla: null, guardarPlantilla: async (_, p) => p,
-  preconfig: () => null, guardarPreconfig: async () => {}, faltaSql: false,
+  preconfig: () => null, guardarPreconfig: async () => {}, faltaSql: false, recargar: async () => {},
 };
 
 const CuentaCtx = createContext<Ctx>(vacio);
@@ -63,17 +66,28 @@ export function CuentaProvider({ children }: { children: React.ReactNode }) {
     }).catch(() => setPro(false));
   }, []);
 
-  useEffect(() => {
+  const recargar = useCallback(async () => {
     if (!espacio) return;
-    Promise.all([crmFetch(espacio, "personas"), crmFetch(espacio, "plantillas").catch(() => ({ plantillas: {} }))])
-      .then(([a, b]) => {
-        setPersonas(a.personas ?? []); setTodas(a.cuentas ?? []);
-        setPlantillas(b.plantillas ?? {}); setFaltaSql(!!b.faltaSql);
-        const guardada = localStorage.getItem(LS_CUENTA) ?? "";
-        setActivaRaw(((a.cuentas ?? []) as Cuenta[]).some((c) => c.id === guardada && c.persona_id) ? guardada : "");
-      })
-      .catch(() => { setPersonas([]); setTodas([]); });
+    try {
+      const [a, b] = await Promise.all([crmFetch(espacio, "personas"), crmFetch(espacio, "plantillas").catch(() => ({ plantillas: {} }))]);
+      setPersonas(a.personas ?? []); setTodas(a.cuentas ?? []);
+      setPlantillas(b.plantillas ?? {}); setFaltaSql(!!b.faltaSql);
+      const guardada = localStorage.getItem(LS_CUENTA) ?? "";
+      setActivaRaw(((a.cuentas ?? []) as Cuenta[]).some((c) => c.id === guardada && c.persona_id) ? guardada : "");
+    } catch {
+      setPersonas([]); setTodas([]);
+    }
   }, [espacio]);
+
+  // El layout de /editar no se desmonta al cambiar de herramienta: se recarga al entrar a cada pantalla y al volver
+  // a la pestaña, para que una persona/cuenta agregada (aquí, en otra pestaña o por otro editor) aparezca en el selector.
+  const path = usePathname();
+  useEffect(() => { void recargar(); }, [recargar, path]);
+  useEffect(() => {
+    const alVolver = () => { if (document.visibilityState === "visible") void recargar(); };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
+  }, [recargar]);
 
   const setEspacio = useCallback((owner: string) => { localStorage.setItem(LS_ESPACIO, owner); setEspacioRaw(owner); }, []);
   const setActiva = useCallback((id: string) => { localStorage.setItem(LS_CUENTA, id); setActivaRaw(id); }, []);
@@ -105,7 +119,7 @@ export function CuentaProvider({ children }: { children: React.ReactNode }) {
 
   const value: Ctx = {
     pro, espacios, espacio, setEspacio, personas, cuentas, activa: cuenta ? activa : "", setActiva, cuenta, plantillaDe, plantilla,
-    guardarPlantilla, preconfig, guardarPreconfig, faltaSql,
+    guardarPlantilla, preconfig, guardarPreconfig, faltaSql, recargar,
   };
   return <CuentaCtx.Provider value={value}>{children}</CuentaCtx.Provider>;
 }

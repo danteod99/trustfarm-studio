@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Clapperboard, Loader2, UserRoundCog, Users } from "lucide-react";
+import { useCuenta } from "@/app/editar/CuentaContexto";
 import TarjetaPro from "@/app/editar/revisar/TarjetaPro";
 import Videos from "@/app/editar/revisar/Videos";
 import Personas from "@/app/editar/revisar/Personas";
@@ -64,6 +65,10 @@ export default function Revisar() {
 
   useEffect(() => { recargar(); }, [recargar]);
 
+  // Avisa también al selector «Cuenta» de las herramientas (contexto del layout de /editar).
+  const { recargar: recargarSelector } = useCuenta();
+  const recargarTodo = useCallback(async () => { await Promise.all([recargar(), recargarSelector()]); }, [recargar, recargarSelector]);
+
   const actual = espacios?.find((e) => e.owner === espacio);
   const rol = actual?.rol ?? "owner";
   const cambiarEspacio = (owner: string) => {
@@ -122,7 +127,7 @@ export default function Revisar() {
           </div>
           {avisos}
           {tab === "videos" && <Videos key={espacio} espacio={espacio} personas={personas} cuentas={cuentas} irAPersonas={() => setTab("personas")} />}
-          {tab === "personas" && <Personas espacio={espacio} personas={personas} cuentas={cuentas} recargar={recargar} />}
+          {tab === "personas" && <Personas espacio={espacio} personas={personas} cuentas={cuentas} recargar={recargarTodo} />}
           {tab === "equipo" && (rol === "owner" ? <Equipo /> : <p className="card p-5 text-sm text-mute">Solo el dueño de la granja maneja el equipo.</p>)}
         </div>
       )}
