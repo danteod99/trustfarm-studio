@@ -38,6 +38,8 @@ interface Resultado {
   url: string;
   blob: Blob;
   caption: string;
+  /** Título del video (obligatorio para enviarlo). */
+  titulo: string;
   gancho: string;
   incluir: boolean;
   envio?: { pct: number; ok?: boolean; error?: string };
@@ -255,7 +257,7 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
           await safeDelete(ffmpeg, "sub.ass");
           const r: Resultado = {
             cuentaId: x.c.id, clip: file.name, url: URL.createObjectURL(blob), blob,
-            caption: captionFinal(x.p, g?.caption), gancho: g?.hook ?? "", incluir: true,
+            caption: captionFinal(x.p, g?.caption), titulo: g?.hook ?? "", gancho: g?.hook ?? "", incluir: true,
           };
           done++;
           setResultados((prev) => [...prev, r]);
@@ -278,9 +280,10 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
 
   const cambiar = (i: number, p: Partial<Resultado>) => setResultados((rs) => rs.map((r, k) => (k === i ? { ...r, ...p } : r)));
   const aEnviar = resultados.filter((r) => r.incluir && !r.envio?.ok);
+  const sinTitulo = aEnviar.filter((r) => !r.titulo.trim()).length;
 
   const enviar = async () => {
-    if (!aEnviar.length || enviando) return;
+    if (!aEnviar.length || enviando || sinTitulo) return;
     setEnviando(true); setError(null);
     for (let i = 0; i < resultados.length; i++) {
       const r = resRef.current[i];
@@ -290,7 +293,7 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
       try {
         await enviarVideo({
           espacio, archivo: r.blob, nombre: `${c.handle}_${r.clip.replace(/\.[^.]+$/, "")}.mp4`, personaId: c.persona_id,
-          cuentas: [c.id], caption: r.caption, aprobar, onPct: (pct) => cambiar(i, { envio: { pct } }),
+          cuentas: [c.id], titulo: r.titulo, caption: r.caption, aprobar, onPct: (pct) => cambiar(i, { envio: { pct } }),
         });
         cambiar(i, { envio: { pct: 100, ok: true } });
       } catch (e) {
@@ -510,6 +513,8 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
                     <span className="shrink-0 text-[11px] text-mute">{personaNombre(c.persona_id)} · {RED_CRM[c.network]}</span>
                   </div>
                   <Telefono red={c.network} src={r.url} handle={c.handle} caption={r.caption} zonas={false} />
+                  <input value={r.titulo} onChange={(e) => cambiar(i, { titulo: e.target.value })} disabled={enviando || !!r.envio?.ok} maxLength={120}
+                    placeholder="Título del video (obligatorio)" aria-label="Título" className={`input text-xs ${r.incluir && !r.titulo.trim() ? "!border-amber-500/60" : ""}`} />
                   <textarea value={r.caption} onChange={(e) => cambiar(i, { caption: e.target.value })} disabled={enviando || !!r.envio?.ok} rows={3} maxLength={2200} className="input text-xs" aria-label="Caption" />
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="truncate text-mute">{r.clip}</span>
@@ -535,9 +540,9 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
             </label>
             <div className="flex items-center gap-3">
               {enviados > 0 && <Link href="/editar/revisar" className="text-xs text-brand-2 hover:underline">Ver en Enviados y revisión</Link>}
-              <button onClick={enviar} disabled={!aEnviar.length || enviando || running} className="btn-primary">
+              <button onClick={enviar} disabled={!aEnviar.length || enviando || running || !!sinTitulo} className="btn-primary">
                 {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-                {aEnviar.length ? `Enviar ${aEnviar.length} a la granja` : enviados ? "Todo enviado" : "Elige al menos uno"}
+                {aEnviar.length && sinTitulo ? `Falta${sinTitulo === 1 ? "" : "n"} ${sinTitulo} título${sinTitulo === 1 ? "" : "s"}` : aEnviar.length ? `Enviar ${aEnviar.length} a la granja` : enviados ? "Todo enviado" : "Elige al menos uno"}
               </button>
             </div>
           </div>

@@ -98,6 +98,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   let nuevaEntrega: string | null = null;
   if (t.creaEntrega) {
     if (!video.persona_id) return Response.json({ error: "Este video no tiene persona: asígnale una antes de aprobarlo." }, { status: 400 });
+    // Todo video que sale a la granja lleva título.
+    if (!String(patch.titulo ?? video.titulo ?? "").trim()) return Response.json({ error: "Ponle un título al video antes de enviarlo." }, { status: 400 });
     const { data: persona } = await db().from("farm_personas").select("id, name, loop_id").eq("id", video.persona_id).eq("owner", esp.owner).maybeSingle();
     if (!persona) return Response.json({ error: "La persona de este video ya no existe." }, { status: 400 });
     try {

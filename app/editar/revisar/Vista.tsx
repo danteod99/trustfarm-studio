@@ -119,7 +119,7 @@ export default function Vista({ espacio, video, personas, cuentas, onClose, onCa
             </div>
 
             <label className="block text-xs text-mute">
-              Título (nombre del archivo en la granja)
+              Título del video (obligatorio)
               <input value={titulo} onChange={(e) => setTitulo(e.target.value)} disabled={!editable} maxLength={MAX_TITULO} className="input mt-1 text-sm" />
             </label>
             <label className="block text-xs text-mute">
@@ -159,7 +159,7 @@ export default function Vista({ espacio, video, personas, cuentas, onClose, onCa
 
             <div className="flex flex-wrap gap-2">
               {(video.status === "revision" || video.status === "rechazado") && (
-                <button onClick={aprobar} disabled={!!busy || !video.persona_id} className="btn-primary">
+                <button onClick={aprobar} disabled={!!busy || !video.persona_id || !titulo.trim()} title={!titulo.trim() ? "Ponle un título antes de aprobarlo" : undefined} className="btn-primary">
                   {busy === "aprobar" ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Aprobar y enviar a la granja
                 </button>
               )}

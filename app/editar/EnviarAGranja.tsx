@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Loader2, Send, X, XCircle } from "lucide-react";
-import { RED_CRM, repartir, type ModoReparto } from "@/app/lib/crm-core";
+import { MAX_TITULO, RED_CRM, repartir, type ModoReparto } from "@/app/lib/crm-core";
 import { crmFetch, type Cuenta, type Espacio, type Persona } from "@/app/editar/revisar/tipos";
 import { enviarVideo } from "@/app/editar/revisar/subir";
 import TarjetaPro from "@/app/editar/revisar/TarjetaPro";
@@ -11,6 +11,8 @@ import { useCuenta } from "@/app/editar/CuentaContexto";
 
 export interface VideoParaEnviar {
   nombre: string;
+  /** Título sugerido (p. ej. el de la IA en multiclipping). Se puede cambiar; sin título no se envía. */
+  titulo?: string;
   /** Devuelve el archivo (blob local o descarga de una URL firmada). */
   obtener: () => Promise<Blob>;
 }
@@ -60,6 +62,10 @@ function Panel({ videos, onClose }: { videos: VideoParaEnviar[]; onClose: () => 
   const [elegidas, setElegidas] = useState<string[]>([]);
   const [modo, setModo] = useState<ModoReparto>(videos.length > 1 ? "uno-por-cuenta" : "todos-a-todas");
   const [caption, setCaption] = useState("");
+  // Todo video lleva título: uno por video (vienen sugeridos si la herramienta los tiene).
+  const [titulos, setTitulos] = useState<string[]>(() => videos.map((v) => v.titulo?.trim() ?? ""));
+  const [tituloTodos, setTituloTodos] = useState("");
+  const faltanTitulos = titulos.filter((t) => !t.trim()).length;
   const [aprobar, setAprobar] = useState(true);
   const [estados, setEstados] = useState<Estado[] | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -108,7 +114,7 @@ function Panel({ videos, onClose }: { videos: VideoParaEnviar[]; onClose: () => 
   };
 
   const enviar = async () => {
-    if (!plan.length || enviando) return;
+    if (!plan.length || enviando || faltanTitulos) return;
     setEnviando(true); setError(null);
     setEstados(plan.map((_, i) => ({ i, pct: 0 })));
     const marcar = (i: number, p: Partial<Estado>) => setEstados((s) => (s ?? []).map((x) => (x.i === i ? { ...x, ...p } : x)));
@@ -119,7 +125,7 @@ function Panel({ videos, onClose }: { videos: VideoParaEnviar[]; onClose: () => 
         let blob = cache.get(e.video);
         if (!blob) { blob = await videos[e.video].obtener(); cache.set(e.video, blob); }
         await enviarVideo({
-          espacio, archivo: blob, nombre: videos[e.video].nombre, personaId: e.persona, cuentas: e.cuentas,
+          espacio, archivo: blob, nombre: videos[e.video].nombre, titulo: titulos[e.video], personaId: e.persona, cuentas: e.cuentas,
           caption, aprobar, onPct: (pct) => marcar(i, { pct }),
         });
         marcar(i, { pct: 100, ok: true });
@@ -203,6 +209,30 @@ function Panel({ videos, onClose }: { videos: VideoParaEnviar[]; onClose: () => 
               </div>
             )}
 
+            <div>
+              <p className="text-sm font-semibold">
+                Título{videos.length > 1 ? " de cada video" : " del video"} <span className="text-xs font-normal text-mute">(obligatorio)</span>
+              </p>
+              {videos.length > 1 && (
+                <div className="mt-2 flex gap-2">
+                  <input value={tituloTodos} onChange={(e) => setTituloTodos(e.target.value)} disabled={enviando} maxLength={MAX_TITULO} placeholder="Mismo título para todos…" className="input text-sm" />
+                  <button type="button" onClick={() => tituloTodos.trim() && setTitulos(videos.map(() => tituloTodos.trim()))} disabled={enviando || !tituloTodos.trim()} className="btn-ghost shrink-0 !py-1.5 text-xs">
+                    Poner en todos
+                  </button>
+                </div>
+              )}
+              <div className={`mt-2 space-y-1.5 ${videos.length > 4 ? "max-h-56 overflow-y-auto pr-1" : ""}`}>
+                {videos.map((v, i) => (
+                  <label key={i} className="flex items-center gap-2 text-xs">
+                    {videos.length > 1 && <span className="w-40 shrink-0 truncate text-mute" title={v.nombre}>{v.nombre}</span>}
+                    <input value={titulos[i] ?? ""} onChange={(e) => setTitulos((t) => t.map((x, k) => (k === i ? e.target.value : x)))} disabled={enviando}
+                      maxLength={MAX_TITULO} placeholder="Escribe el título del video" aria-label={`Título de ${v.nombre}`}
+                      className={`input text-sm ${!titulos[i]?.trim() ? "!border-amber-500/60" : ""}`} />
+                  </label>
+                ))}
+              </div>
+            </div>
+
             <label className="block text-xs text-mute">
               Caption (lo publica la granja tal cual)
               <textarea value={caption} onChange={(e) => setCaption(e.target.value)} disabled={enviando} rows={3} maxLength={2200} placeholder="Texto + #hashtags" className="input mt-1 text-sm" />
@@ -243,9 +273,9 @@ function Panel({ videos, onClose }: { videos: VideoParaEnviar[]; onClose: () => 
                 <button onClick={onClose} className="btn-primary text-sm">Listo</button>
               </div>
             ) : (
-              <button onClick={enviar} disabled={!plan.length || enviando} className="btn-primary">
+              <button onClick={enviar} disabled={!plan.length || enviando || !!faltanTitulos} className="btn-primary">
                 {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-                {plan.length ? `Enviar ${plan.length} video${plan.length === 1 ? "" : "s"}` : "Elige al menos una cuenta"}
+                {!plan.length ? "Elige al menos una cuenta" : faltanTitulos ? `Falta${faltanTitulos === 1 ? "" : "n"} ${faltanTitulos} título${faltanTitulos === 1 ? "" : "s"}` : `Enviar ${plan.length} video${plan.length === 1 ? "" : "s"}`}
               </button>
             )}
           </div>
