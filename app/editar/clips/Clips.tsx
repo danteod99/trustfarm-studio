@@ -334,6 +334,7 @@ export default function Clips({ precio, precioVariacion, limite }: { precio: num
             className="!px-3 !py-1.5 text-xs"
             videos={sorted.filter((c) => urls[c.index]?.video).map((c, i) => ({
               nombre: `${String(i + 1).padStart(2, "0")}-${slug(c.titulo || c.hook || `clip-${c.index}`)}.mp4`,
+              titulo: c.titulo || c.hook || "",
               obtener: () => blobDeUrl(urls[c.index]!.video!),
             }))}
           />

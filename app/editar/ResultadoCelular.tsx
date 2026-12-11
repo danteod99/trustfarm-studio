@@ -8,6 +8,7 @@ import { Check, Download, Loader2, X, ZoomIn } from "lucide-react";
 import Telefono from "@/app/editar/revisar/Telefono";
 import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
 import { useCuenta } from "@/app/editar/CuentaContexto";
+import { MAX_TITULO } from "@/app/lib/crm-core";
 import { LOOKS, captionFinal, cssFiltro, getLook } from "@/app/lib/plantillas";
 import { loadEngine, onProgress, renderVariation, resetEngine, safeDelete, writeInput } from "@/app/lib/video";
 
@@ -20,10 +21,12 @@ interface Props {
   /** Texto bajo el título (duración, peso…). */
   detalle?: string;
   titulo?: string;
+  /** Título sugerido para el video (se puede cambiar). */
+  tituloVideo?: string;
   onEliminar: () => void;
 }
 
-export default function ResultadoCelular({ url, nombre, detalle, titulo = "Video listo", onEliminar }: Props) {
+export default function ResultadoCelular({ url, nombre, detalle, titulo = "Video listo", tituloVideo = "", onEliminar }: Props) {
   const { cuenta, plantilla } = useCuenta();
   const [look, setLook] = useState(ORIGINAL);
   const [zoom, setZoom] = useState(false);
@@ -31,6 +34,7 @@ export default function ResultadoCelular({ url, nombre, detalle, titulo = "Video
   const [haciendo, setHaciendo] = useState<string | null>(null);
   const [pct, setPct] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [nombreVideo, setNombreVideo] = useState(tituloVideo);
   const versionesRef = useRef(versiones);
   versionesRef.current = versiones;
 
@@ -92,6 +96,12 @@ export default function ResultadoCelular({ url, nombre, detalle, titulo = "Video
         </div>
 
         <div className="space-y-5">
+          <label className="block">
+            <span className="text-sm font-semibold">Título del video <span className="text-xs font-normal text-mute">(obligatorio para enviarlo)</span></span>
+            <input value={nombreVideo} onChange={(e) => setNombreVideo(e.target.value)} maxLength={MAX_TITULO} placeholder="Escribe el título del video"
+              className={`input mt-1 text-sm ${!nombreVideo.trim() ? "!border-amber-500/60" : ""}`} />
+          </label>
+
           <div>
             <p className="text-sm font-semibold">Estilo</p>
             <p className="text-xs text-mute">Toca uno y se aplica al video para verlo antes de aprobar (se hace en tu computadora, gratis).</p>
@@ -119,7 +129,7 @@ export default function ResultadoCelular({ url, nombre, detalle, titulo = "Video
                   className="!bg-emerald-500 !text-black hover:!bg-emerald-400"
                   icono={<Check size={17} strokeWidth={3} />}
                   etiqueta="Aprobar y enviar"
-                  videos={[{ nombre: nombreFinal, obtener: () => blobDeUrl(actual) }]}
+                  videos={[{ nombre: nombreFinal, titulo: nombreVideo, obtener: () => blobDeUrl(actual) }]}
                 />
               )}
               <button type="button" onClick={onEliminar} disabled={!!haciendo} className="btn-ghost !border-red-500/50 text-red-400 hover:!bg-red-500/10">

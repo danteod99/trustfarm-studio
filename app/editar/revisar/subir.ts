@@ -30,6 +30,8 @@ export interface NuevoEnvio {
   personaId: string;
   cuentas: string[];
   caption: string;
+  /** Título del video (obligatorio en las herramientas; si falta se usa el nombre del archivo). */
+  titulo?: string;
   /** true = aprobar y enviar a la granja ya; false = queda en revisión. */
   aprobar: boolean;
   onPct?: (n: number) => void;
@@ -43,7 +45,7 @@ export async function enviarVideo(e: NuevoEnvio): Promise<string> {
   const d = await crmFetch(e.espacio, "videos", {
     method: "POST",
     json: {
-      persona_id: e.personaId, account_ids: e.cuentas, titulo: e.nombre.replace(/\.[^.]+$/, "").slice(0, 120),
+      persona_id: e.personaId, account_ids: e.cuentas, titulo: (e.titulo?.trim() || e.nombre.replace(/\.[^.]+$/, "")).slice(0, 120),
       caption: e.caption, content_type: tipo, bytes: e.archivo.size,
     },
   });
