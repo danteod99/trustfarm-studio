@@ -57,7 +57,7 @@ export default function DescargaCarpeta() {
       ) : (
         <div className="mt-3 space-y-2">
           <p className="text-xs">
-            Carpeta: <b className="text-ink">{e.nombreCarpeta}</b> · se crea una sub-carpeta por bucle · <b className="text-ink">{e.guardados.length}</b> guardados
+            Carpeta: <b className="text-ink">{e.nombreCarpeta}</b> · se crea una sub-carpeta por cuenta (o por bucle) · <b className="text-ink">{e.guardados.length}</b> guardados
             {e.ultima && <> · última descarga {fmt(e.ultima)}</>}
           </p>
           {v.permiso !== "granted" && e.habilitada && (

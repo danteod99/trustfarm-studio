@@ -1,4 +1,5 @@
 import { CLIPS_BUCKET } from "@/app/lib/clips";
+import { carpetasPorEntrega } from "@/app/lib/descarga-cuentas";
 import { supabaseAdmin } from "@/app/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -37,15 +38,22 @@ export async function POST(req: Request) {
     .in("id", ids).eq("owner", uid).eq("status", "picked").gt("expires_at", new Date().toISOString());
   const rows = data ?? [];
   const paths = rows.flatMap((r) => [r.storage_path, r.caption_path].filter((p): p is string => !!p));
-  const { data: signed, error } = paths.length ? await db.storage.from(CLIPS_BUCKET).createSignedUrls(paths, 3600) : { data: [], error: null };
+  const [{ data: signed, error }, cuentasMap] = await Promise.all([
+    paths.length ? db.storage.from(CLIPS_BUCKET).createSignedUrls(paths, 3600) : Promise.resolve({ data: [], error: null }),
+    carpetasPorEntrega(rows.map((r) => String(r.id)), uid),
+  ]);
   if (error) return json({ error: "No se pudieron firmar las descargas." }, 500);
   const url = new Map((signed ?? []).filter((s) => s.signedUrl && s.path).map((s) => [s.path as string, s.signedUrl]));
-  const items = rows.map((r) => ({
-    id: r.id,
-    video_url: url.get(r.storage_path) ?? null,
-    caption_url: r.caption_path ? url.get(r.caption_path) ?? null : null,
-    bytes: r.bytes,
-    filename: `${String(r.source_ref).replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 60)}.mp4`,
-  }));
+  const items = rows.map((r) => {
+    const folders = cuentasMap.get(String(r.id));
+    return {
+      id: r.id,
+      video_url: url.get(r.storage_path) ?? null,
+      caption_url: r.caption_path ? url.get(r.caption_path) ?? null : null,
+      bytes: r.bytes,
+      filename: `${String(r.source_ref).replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 60)}.mp4`,
+      ...(folders?.length ? { folders } : {}),
+    };
+  });
   return json({ items, expira_en_s: 3600 });
 }
