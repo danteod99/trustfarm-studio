@@ -14,7 +14,7 @@ import {
 import { ProviderError } from "@/app/lib/providers/gemini";
 
 const BASE = "https://generativelanguage.googleapis.com";
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash";
 
 function apiKey(): string {
   const k = process.env.GEMINI_API_KEY;

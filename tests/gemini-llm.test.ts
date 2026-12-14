@@ -36,20 +36,20 @@ test('geminiJson: manda frames + prompt + responseSchema limpio y parsea JSON', 
 
   const res = await geminiJson({
     apiKey: 'test-key',
-    model: 'gemini-2.5-flash-lite',
+    model: 'gemini-3.5-flash-lite',
     prompt: 'detecta',
     frames: ['AAAA'],
     schema: { type: 'object', additionalProperties: false, properties: { hasSubtitles: { type: 'boolean' } } },
     thinkingBudget: 0,
   })
 
-  assert.match(capturedUrl, /gemini-2\.5-flash-lite:generateContent/)
+  assert.match(capturedUrl, /gemini-3\.5-flash-lite:generateContent/)
   assert.deepEqual(res, { hasSubtitles: true })
   const parts = ((capturedBody.contents as Array<{ parts: unknown[] }>)[0]).parts
   assert.equal(parts.length, 2)
   assert.deepEqual(parts[0], { inlineData: { mimeType: 'image/jpeg', data: 'AAAA' } })
   const genCfg = capturedBody.generationConfig as Record<string, unknown>
-  assert.deepEqual(genCfg.thinkingConfig, { thinkingBudget: 0 })
+  assert.deepEqual(genCfg.thinkingConfig, { thinkingLevel: 'minimal' })
   assert.equal('additionalProperties' in (genCfg.responseSchema as Record<string, unknown>), false)
 })
 
@@ -82,7 +82,7 @@ test('geminiComoAnthropic: traduce tool_use, texto y usage al formato Anthropic 
     tools: [{ name: 'buscar_cliente', description: 'Busca', input_schema: { type: 'object', additionalProperties: false, properties: { nombre: { type: 'string' } } } }],
   })
 
-  assert.match(capturedUrl, /gemini-2\.5-flash-lite:generateContent/)
+  assert.match(capturedUrl, /gemini-3\.5-flash-lite:generateContent/)
   assert.ok(capturedBody.systemInstruction)
   assert.ok(capturedBody.tools)
   assert.equal(resp.stop_reason, 'tool_use')

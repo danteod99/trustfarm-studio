@@ -4,8 +4,8 @@
 import type { ParamsIA } from "./ia/reglas.ts";
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const DEFAULT_TEXT_MODEL = "gemini-2.5-flash";
-const DEFAULT_FAST_MODEL = "gemini-2.5-flash-lite";
+const DEFAULT_TEXT_MODEL = "gemini-3.5-flash";
+const DEFAULT_FAST_MODEL = "gemini-3.5-flash-lite";
 
 export function geminiTextModel(): string {
   return (process.env.GEMINI_TEXT_MODEL || DEFAULT_TEXT_MODEL).trim() || DEFAULT_TEXT_MODEL;
@@ -103,7 +103,9 @@ export async function geminiJson(opts: GeminiJsonOptions): Promise<unknown> {
   };
   if (opts.schema) generationConfig.responseSchema = limpiarSchemaGemini(opts.schema);
   if (typeof opts.thinkingBudget === "number") {
-    generationConfig.thinkingConfig = { thinkingBudget: opts.thinkingBudget };
+    generationConfig.thinkingConfig = opts.thinkingBudget === 0
+      ? { thinkingLevel: "minimal" }
+      : { thinkingBudget: opts.thinkingBudget };
   }
 
   const body = JSON.stringify({
