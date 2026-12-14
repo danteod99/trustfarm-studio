@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Captions, Loader2, Music, Scissors, X } from "lucide-react";
+import { mostrarResultados } from "@/app/editar/mostrarResultados";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
 import ResultadoCelular from "@/app/editar/ResultadoCelular";
@@ -258,6 +259,16 @@ export default function Cortos({ precios }: { precios: { transcripcion: number; 
         subtitle="Sube tu video hablado: cortamos silencios y retomas, ponemos subtítulos estilo TikTok y dejamos el volumen parejo. El video se edita en tu computadora."
       />
 
+      {result && (
+        <div ref={mostrarResultados} className="mb-6 scroll-mt-24">
+          <ResultadoCelular
+            url={result.url} nombre={result.name} titulo="Corto editado"
+            detalle={`${result.origDur ? `${Math.round(result.origDur)} s → ${Math.round(result.newDur)} s · ` : ""}${result.size}`}
+            onEliminar={() => setResult(null)}
+          />
+        </div>
+      )}
+
       <VideoPicker
         multiple
         maxMB={MAX_FILE_MB}
@@ -339,14 +350,6 @@ export default function Cortos({ precios }: { precios: { transcripcion: number; 
 
       {warning && <p className="mt-4 text-sm text-amber-300">{warning}</p>}
       {error && <div className="mt-4"><ErrorBox msg={error} onClose={() => setError(null)} /></div>}
-
-      {result && (
-        <ResultadoCelular
-          url={result.url} nombre={result.name} titulo="Corto editado"
-          detalle={`${result.origDur ? `${Math.round(result.origDur)} s → ${Math.round(result.newDur)} s · ` : ""}${result.size}`}
-          onEliminar={() => setResult(null)}
-        />
-      )}
     </div>
   );
 }

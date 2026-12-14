@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, CheckCircle2, Copy, Download, FolderDown, ImagePlus, Loader2, Trash2, X } from "lucide-react";
+import { mostrarResultados } from "@/app/editar/mostrarResultados";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
 import EnviarAGranja, { blobDeUrl } from "@/app/editar/EnviarAGranja";
@@ -285,6 +286,72 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
         subtitle="Haz varias versiones distintas de cada video (color, brillo, contraste, tono y volumen) para publicarlo en muchas cuentas sin que se vea repetido; si quieres, cada versión también puede ir dentro de una pantalla real (laptop, PC, TV, celular o tablet). Todo pasa en tu computadora: tus videos no se suben a ningún servidor."
       />
 
+      {made > 0 && (
+        <div ref={mostrarResultados} className="card mb-6 scroll-mt-24 p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 font-semibold">
+              <CheckCircle2 size={17} className="text-emerald-400" /> {made} variaciones listas
+            </p>
+            <div className="flex gap-2">
+              {results.some((v) => v.items.some((i) => i.url)) && (
+                <button onClick={downloadAll} className="btn-ghost !py-2 text-xs"><Download size={14} /> Descargar todas</button>
+              )}
+              <EnviarAGranja
+                className="!py-2 text-xs"
+                etiqueta={aprobadas.length ? `Enviar ${aprobadas.length} aprobada${aprobadas.length === 1 ? "" : "s"}` : "Enviar todas a la granja"}
+                videos={(aprobadas.length ? aprobadas : results.flatMap((v) => v.items.filter((i) => i.url))).map((i) => ({ nombre: i.name, obtener: () => blobDeUrl(i.url) }))}
+              />
+              {!running && <button onClick={clear} className="btn-ghost !py-2 text-xs"><Trash2 size={14} /> Limpiar</button>}
+            </div>
+          </div>
+          {results.map((v) => (
+            <div key={v.source} className="mb-4">
+              <p className="mb-2 text-xs font-semibold text-mute">{v.source}</p>
+              {/* Cada versión se ve antes de descargarla: así se revisa cuál vale la pena. */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {v.items.map((it) => {
+                  const label = it.name.match(/_v(\d+)(?:_[^.]*)?\.mp4$/)?.[1];
+                  return (
+                    <div key={it.name} className={`flex flex-col overflow-hidden rounded-2xl border bg-panel-2 p-2 ${it.aprobada ? "border-emerald-500 ring-1 ring-emerald-500" : "border-line"}`}>
+                      {it.url ? (
+                        <Telefono red={cuenta?.network ?? "tiktok"} src={it.url} handle={cuenta?.handle ?? "tu.cuenta"} caption="" zonas={false} />
+                      ) : (
+                        <div className="grid aspect-[9/16] w-full place-items-center bg-black/40 p-3 text-center text-[11px] text-mute">
+                          Guardado en tu carpeta · ábrelo desde ahí
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between gap-2 p-2.5">
+                        <span className="flex flex-col">
+                          <span className="text-xs font-semibold">Versión {label ?? ""}</span>
+                          <span className="text-[11px] text-mute">{it.size}</span>
+                        </span>
+                        {it.saved ? (
+                          <span title="Guardado en tu carpeta"><CheckCircle2 size={16} className="text-emerald-400" /></span>
+                        ) : (
+                          <span className="flex items-center gap-1.5">
+                            <button onClick={() => marcar(v.source, it.name, !it.aprobada)} title={it.aprobada ? "Quitar aprobación" : "Aprobar"} aria-label="Aprobar"
+                              className={`grid h-8 w-8 place-items-center rounded-full border transition ${it.aprobada ? "border-emerald-500 bg-emerald-500 text-black" : "border-emerald-500/60 text-emerald-400 hover:bg-emerald-500/15"}`}>
+                              <Check size={16} strokeWidth={3} />
+                            </button>
+                            <button onClick={() => marcar(v.source, it.name, null)} disabled={running} title="Eliminar" aria-label="Eliminar"
+                              className="grid h-8 w-8 place-items-center rounded-full border border-red-500/60 text-red-400 transition hover:bg-red-500/15">
+                              <X size={16} strokeWidth={3} />
+                            </button>
+                            <a href={it.url} download={it.name} title="Descargar esta versión" className="grid h-8 w-8 place-items-center rounded-full border border-line text-mute hover:text-ink">
+                              <Download size={14} />
+                            </a>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <VideoPicker
         multiple
         maxMB={MAX_FILE_MB}
@@ -420,72 +487,6 @@ export default function Variaciones({ subsCost }: { subsCost: number }) {
       )}
 
       {error && <div className="mt-4"><ErrorBox msg={error} onClose={() => setError(null)} /></div>}
-
-      {made > 0 && (
-        <div className="card mt-4 p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 size={17} className="text-emerald-400" /> {made} variaciones listas
-            </p>
-            <div className="flex gap-2">
-              {results.some((v) => v.items.some((i) => i.url)) && (
-                <button onClick={downloadAll} className="btn-ghost !py-2 text-xs"><Download size={14} /> Descargar todas</button>
-              )}
-              <EnviarAGranja
-                className="!py-2 text-xs"
-                etiqueta={aprobadas.length ? `Enviar ${aprobadas.length} aprobada${aprobadas.length === 1 ? "" : "s"}` : "Enviar todas a la granja"}
-                videos={(aprobadas.length ? aprobadas : results.flatMap((v) => v.items.filter((i) => i.url))).map((i) => ({ nombre: i.name, obtener: () => blobDeUrl(i.url) }))}
-              />
-              {!running && <button onClick={clear} className="btn-ghost !py-2 text-xs"><Trash2 size={14} /> Limpiar</button>}
-            </div>
-          </div>
-          {results.map((v) => (
-            <div key={v.source} className="mb-4">
-              <p className="mb-2 text-xs font-semibold text-mute">{v.source}</p>
-              {/* Cada versión se ve antes de descargarla: así se revisa cuál vale la pena. */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {v.items.map((it) => {
-                  const label = it.name.match(/_v(\d+)(?:_[^.]*)?\.mp4$/)?.[1];
-                  return (
-                    <div key={it.name} className={`flex flex-col overflow-hidden rounded-2xl border bg-panel-2 p-2 ${it.aprobada ? "border-emerald-500 ring-1 ring-emerald-500" : "border-line"}`}>
-                      {it.url ? (
-                        <Telefono red={cuenta?.network ?? "tiktok"} src={it.url} handle={cuenta?.handle ?? "tu.cuenta"} caption="" zonas={false} />
-                      ) : (
-                        <div className="grid aspect-[9/16] w-full place-items-center bg-black/40 p-3 text-center text-[11px] text-mute">
-                          Guardado en tu carpeta · ábrelo desde ahí
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between gap-2 p-2.5">
-                        <span className="flex flex-col">
-                          <span className="text-xs font-semibold">Versión {label ?? ""}</span>
-                          <span className="text-[11px] text-mute">{it.size}</span>
-                        </span>
-                        {it.saved ? (
-                          <span title="Guardado en tu carpeta"><CheckCircle2 size={16} className="text-emerald-400" /></span>
-                        ) : (
-                          <span className="flex items-center gap-1.5">
-                            <button onClick={() => marcar(v.source, it.name, !it.aprobada)} title={it.aprobada ? "Quitar aprobación" : "Aprobar"} aria-label="Aprobar"
-                              className={`grid h-8 w-8 place-items-center rounded-full border transition ${it.aprobada ? "border-emerald-500 bg-emerald-500 text-black" : "border-emerald-500/60 text-emerald-400 hover:bg-emerald-500/15"}`}>
-                              <Check size={16} strokeWidth={3} />
-                            </button>
-                            <button onClick={() => marcar(v.source, it.name, null)} disabled={running} title="Eliminar" aria-label="Eliminar"
-                              className="grid h-8 w-8 place-items-center rounded-full border border-red-500/60 text-red-400 transition hover:bg-red-500/15">
-                              <X size={16} strokeWidth={3} />
-                            </button>
-                            <a href={it.url} download={it.name} title="Descargar esta versión" className="grid h-8 w-8 place-items-center rounded-full border border-line text-mute hover:text-ink">
-                              <Download size={14} />
-                            </a>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

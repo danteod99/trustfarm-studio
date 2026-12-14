@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Download, Loader2, Palette, RotateCcw, Save, Send, Sparkles, Trash2, Wand2, X, XCircle } from "lucide-react";
+import { mostrarResultados } from "@/app/editar/mostrarResultados";
 import ToolHeader, { ErrorBox } from "@/app/editar/ToolHeader";
 import VideoPicker from "@/app/editar/VideoPicker";
 import { useEditar } from "@/app/editar/EditarContexto";
@@ -318,6 +319,66 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
         subtitle="Elige la cuenta y ya salen sus ajustes (colores, gancho, subtítulos y caption); cámbialos si quieres. Sube tus clips, revisa cómo se ve en cada red y envía a la granja."
       />
 
+      {resultados.length > 0 && (
+        <div ref={mostrarResultados} className="card mb-6 scroll-mt-24 space-y-4 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 font-semibold">
+              <CheckCircle2 size={17} className="text-emerald-400" /> {resultados.length} videos · así se ven en cada red
+            </p>
+            {!running && !enviando && <button onClick={limpiar} className="btn-ghost !py-2 text-xs"><Trash2 size={14} /> Limpiar</button>}
+          </div>
+          <p className="text-xs text-mute">Desmarca los que no quieras enviar. Puedes corregir el caption antes de enviarlo.</p>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {resultados.map((r, i) => {
+              const c = cuentaPorId.get(r.cuentaId);
+              if (!c) return null;
+              return (
+                <div key={`${r.cuentaId}-${i}`} className={`space-y-2 rounded-2xl border p-3 transition ${r.incluir ? "border-line" : "border-line opacity-45"}`}>
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <label className="flex min-w-0 cursor-pointer items-center gap-2">
+                      <input type="checkbox" checked={r.incluir} disabled={enviando || !!r.envio?.ok} onChange={(e) => cambiar(i, { incluir: e.target.checked })} className="h-4 w-4 accent-cyan-400" />
+                      <span className="truncate font-semibold">@{c.handle}</span>
+                    </label>
+                    <span className="shrink-0 text-[11px] text-mute">{personaNombre(c.persona_id)} · {RED_CRM[c.network]}</span>
+                  </div>
+                  <Telefono red={c.network} src={r.url} handle={c.handle} caption={r.caption} zonas={false} />
+                  <input value={r.titulo} onChange={(e) => cambiar(i, { titulo: e.target.value })} disabled={enviando || !!r.envio?.ok} maxLength={120}
+                    placeholder="Título del video (obligatorio)" aria-label="Título" className={`input text-xs ${r.incluir && !r.titulo.trim() ? "!border-amber-500/60" : ""}`} />
+                  <textarea value={r.caption} onChange={(e) => cambiar(i, { caption: e.target.value })} disabled={enviando || !!r.envio?.ok} rows={3} maxLength={2200} className="input text-xs" aria-label="Caption" />
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate text-mute">{r.clip}</span>
+                    {r.envio?.ok ? (
+                      <span className="flex items-center gap-1 text-emerald-400"><CheckCircle2 size={13} /> Enviado</span>
+                    ) : r.envio?.error ? (
+                      <span className="flex items-center gap-1 text-red-400" title={r.envio.error}><XCircle size={13} /> {r.envio.error.slice(0, 40)}</span>
+                    ) : r.envio ? (
+                      <span className="text-brand-2">Subiendo {r.envio.pct}%</span>
+                    ) : (
+                      <a href={r.url} download={`${c.handle}.mp4`} className="flex items-center gap-1 text-mute hover:text-ink"><Download size={13} /> Descargar</a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" checked={aprobar} onChange={(e) => setAprobar(e.target.checked)} disabled={enviando} className="h-4 w-4 accent-cyan-400" />
+              Aprobar y enviar ya <span className="text-xs text-mute">(si no, quedan en revisión)</span>
+            </label>
+            <div className="flex items-center gap-3">
+              {enviados > 0 && <Link href="/editar/revisar" className="text-xs text-brand-2 hover:underline">Ver en Enviados y revisión</Link>}
+              <button onClick={enviar} disabled={!aEnviar.length || enviando || running || !!sinTitulo} className="btn-primary">
+                {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+                {aEnviar.length && sinTitulo ? `Falta${sinTitulo === 1 ? "" : "n"} ${sinTitulo} título${sinTitulo === 1 ? "" : "s"}` : aEnviar.length ? `Enviar ${aEnviar.length} a la granja` : enviados ? "Todo enviado" : "Elige al menos uno"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {espacios === null ? (
         <p className="text-sm text-mute"><Loader2 size={14} className="mr-2 inline animate-spin" />Cargando tu granja…</p>
       ) : !espacios.length ? (
@@ -488,67 +549,6 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
       )}
 
       {error && <div className="mt-4"><ErrorBox msg={error} onClose={() => setError(null)} /></div>}
-
-      {resultados.length > 0 && (
-        <div className="card mt-4 space-y-4 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 size={17} className="text-emerald-400" /> {resultados.length} videos · así se ven en cada red
-            </p>
-            {!running && !enviando && <button onClick={limpiar} className="btn-ghost !py-2 text-xs"><Trash2 size={14} /> Limpiar</button>}
-          </div>
-          <p className="text-xs text-mute">Desmarca los que no quieras enviar. Puedes corregir el caption antes de enviarlo.</p>
-
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {resultados.map((r, i) => {
-              const c = cuentaPorId.get(r.cuentaId);
-              if (!c) return null;
-              return (
-                <div key={`${r.cuentaId}-${i}`} className={`space-y-2 rounded-2xl border p-3 transition ${r.incluir ? "border-line" : "border-line opacity-45"}`}>
-                  <div className="flex items-center justify-between gap-2 text-sm">
-                    <label className="flex min-w-0 cursor-pointer items-center gap-2">
-                      <input type="checkbox" checked={r.incluir} disabled={enviando || !!r.envio?.ok} onChange={(e) => cambiar(i, { incluir: e.target.checked })} className="h-4 w-4 accent-cyan-400" />
-                      <span className="truncate font-semibold">@{c.handle}</span>
-                    </label>
-                    <span className="shrink-0 text-[11px] text-mute">{personaNombre(c.persona_id)} · {RED_CRM[c.network]}</span>
-                  </div>
-                  <Telefono red={c.network} src={r.url} handle={c.handle} caption={r.caption} zonas={false} />
-                  <input value={r.titulo} onChange={(e) => cambiar(i, { titulo: e.target.value })} disabled={enviando || !!r.envio?.ok} maxLength={120}
-                    placeholder="Título del video (obligatorio)" aria-label="Título" className={`input text-xs ${r.incluir && !r.titulo.trim() ? "!border-amber-500/60" : ""}`} />
-                  <textarea value={r.caption} onChange={(e) => cambiar(i, { caption: e.target.value })} disabled={enviando || !!r.envio?.ok} rows={3} maxLength={2200} className="input text-xs" aria-label="Caption" />
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="truncate text-mute">{r.clip}</span>
-                    {r.envio?.ok ? (
-                      <span className="flex items-center gap-1 text-emerald-400"><CheckCircle2 size={13} /> Enviado</span>
-                    ) : r.envio?.error ? (
-                      <span className="flex items-center gap-1 text-red-400" title={r.envio.error}><XCircle size={13} /> {r.envio.error.slice(0, 40)}</span>
-                    ) : r.envio ? (
-                      <span className="text-brand-2">Subiendo {r.envio.pct}%</span>
-                    ) : (
-                      <a href={r.url} download={`${c.handle}.mp4`} className="flex items-center gap-1 text-mute hover:text-ink"><Download size={13} /> Descargar</a>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <label className="flex cursor-pointer items-center gap-2 text-sm">
-              <input type="checkbox" checked={aprobar} onChange={(e) => setAprobar(e.target.checked)} disabled={enviando} className="h-4 w-4 accent-cyan-400" />
-              Aprobar y enviar ya <span className="text-xs text-mute">(si no, quedan en revisión)</span>
-            </label>
-            <div className="flex items-center gap-3">
-              {enviados > 0 && <Link href="/editar/revisar" className="text-xs text-brand-2 hover:underline">Ver en Enviados y revisión</Link>}
-              <button onClick={enviar} disabled={!aEnviar.length || enviando || running || !!sinTitulo} className="btn-primary">
-                {enviando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-                {aEnviar.length && sinTitulo ? `Falta${sinTitulo === 1 ? "" : "n"} ${sinTitulo} título${sinTitulo === 1 ? "" : "s"}` : aEnviar.length ? `Enviar ${aEnviar.length} a la granja` : enviados ? "Todo enviado" : "Elige al menos uno"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 }
