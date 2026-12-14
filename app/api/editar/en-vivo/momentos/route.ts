@@ -1,18 +1,19 @@
 import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
-import { claudeConTope, topeAbort } from "@/app/lib/claude-tope";
+import { topeAbort } from "@/app/lib/claude-tope";
 import {
   MOMENTOS_PROMPT, MOMENTOS_SCHEMA, TIPOS_VIVO, VENTANA_S, tipoValido, textoPicos, bloqueDe, filtrarMomentos, sesionValida, textoVentana, type Segmento,
 } from "@/app/lib/en-vivo";
 import { bloquePagado } from "@/app/lib/en-vivo-cobro";
+import { geminiJson } from "@/app/lib/gemini-llm";
 
-// Clipeo en vivo: Claude lee los últimos minutos de transcripción y elige los mejores momentos.
+// Clipeo en vivo: Gemini lee los últimos minutos de transcripción y elige los mejores momentos.
 // No cobra aparte: va incluido en el bloque de 10 minutos que ya pagó la transcripción.
 export const maxDuration = 120;
 
 export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return UNAUTHORIZED();
-  const key = process.env.ANTHROPIC_API_KEY;
+  const key = process.env.GEMINI_API_KEY;
   if (!key) return Response.json({ error: "La IA de momentos no está activa." }, { status: 503 });
 
   const body = (await req.json().catch(() => ({}))) as {
@@ -39,16 +40,18 @@ export async function POST(req: Request) {
   const picos = (Array.isArray(body.picos) ? body.picos : []).map(Number).filter(Number.isFinite).slice(-100);
 
   try {
-    const crear = claudeConTope(key, topeAbort(maxDuration, 15_000));
-    const resp = await crear({
-      model: "claude-sonnet-5",
-      max_tokens: 2000,
-      output_config: { format: { type: "json_schema", schema: MOMENTOS_SCHEMA } },
-      messages: [{ role: "user", content: MOMENTOS_PROMPT.replace("{TRANSCRIPT}", texto).replace("{PREVIOS}", listaPrevios).replace("{TIPO}", TIPOS_VIVO[tipoValido(body.tipo)].pista).replace("{PICOS}", textoPicos(picos, desde, hasta)) }],
-    });
-    const block = resp.content.find((b) => b.type === "text");
-    if (resp.stop_reason === "refusal" || !block) return Response.json({ momentos: [] });
-    const crudos = (JSON.parse(block.text) as { momentos?: unknown[] }).momentos;
+    const data = (await geminiJson({
+      apiKey: key,
+      signal: topeAbort(maxDuration, 15_000),
+      maxTokens: 2000,
+      temperature: 0.2,
+      schema: MOMENTOS_SCHEMA,
+      prompt: MOMENTOS_PROMPT.replace("{TRANSCRIPT}", texto)
+        .replace("{PREVIOS}", listaPrevios)
+        .replace("{TIPO}", TIPOS_VIVO[tipoValido(body.tipo)].pista)
+        .replace("{PICOS}", textoPicos(picos, desde, hasta)),
+    })) as { momentos?: unknown[] };
+    const crudos = data?.momentos;
     const lista = Array.isArray(crudos) ? crudos : [];
     const momentos = filtrarMomentos(lista, { desde, hasta }, previos, exigencia);
     // Lo mejor que vio aunque no llegara al puntaje: se muestra para que se entienda por qué no clipeó.

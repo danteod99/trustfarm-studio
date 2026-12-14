@@ -1,4 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { geminiComoAnthropic } from "./gemini-llm.ts";
+import type { ParamsIA } from "./ia/reglas.ts";
 
 // Vercel mata la función al llegar a maxDuration y ahí el reembolso ya no corre. Por eso cada ruta
 // que cobra antes de llamar a una IA corta todas sus llamadas con un solo tope, con margen de sobra
@@ -9,8 +10,9 @@ export function topeAbort(maxDurationSeg: number, margenMs = MARGEN_REEMBOLSO_MS
   return AbortSignal.timeout(maxDurationSeg * 1000 - margenMs);
 }
 
-/** messages.create de Claude (2 intentos de hasta 100 s) que además respeta el tope de la ruta. */
+/** Compatibilidad legacy: redirige al adaptador de Gemini respetando el tope de la ruta. */
 export function claudeConTope(apiKey: string, tope: AbortSignal) {
-  const anthropic = new Anthropic({ apiKey, maxRetries: 1, timeout: 100_000 });
-  return (params: Anthropic.MessageCreateParamsNonStreaming) => anthropic.messages.create(params, { signal: tope });
+  const crear = geminiComoAnthropic(apiKey, { signal: tope, timeoutMs: 100_000 });
+  return (params: Pick<ParamsIA, "model" | "max_tokens" | "messages" | "system" | "tools" | "tool_choice"> | { model: string; max_tokens: number; messages: unknown[] }) =>
+    crear(params as Pick<ParamsIA, "model" | "max_tokens" | "messages" | "system" | "tools" | "tool_choice">);
 }

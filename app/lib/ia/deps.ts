@@ -1,8 +1,8 @@
 // Dependencias reales de la pasarela, perezosas (dentro de la petición) para que `next build` no falle sin variables de entorno.
-import Anthropic from '@anthropic-ai/sdk'
 import { isAdminEmail } from '../auth'
 import { getBalance, unidadCreditosLista } from '../credits'
 import { depsReales } from '../cajas/deps'
+import { geminiComoAnthropic } from '../gemini-llm'
 import { supabaseAdmin } from '../supabase/admin'
 import { TOPE_DIARIO_POR_DEFECTO } from '../cajas/estudio-tope'
 import type { DepsIA } from './pasarela'
@@ -10,17 +10,17 @@ import type { DepsIA } from './pasarela'
 /** null si falta alguna variable (sin nombrarla en la respuesta). */
 export function depsIAReales(): DepsIA | null {
   const servicio = depsReales()
-  const apiKey = process.env.ANTHROPIC_API_KEY
+  const apiKey = process.env.GEMINI_API_KEY
   if (!servicio || !apiKey) return null
   // Sin reintentos aquí: los hace el SDK de la caja, que recibe el mismo estado de error
-  const cliente = new Anthropic({ apiKey, maxRetries: 0, timeout: 110_000 })
+  const crear = geminiComoAnthropic(apiKey, { timeoutMs: 110_000 })
   const db = () => supabaseAdmin()
   return {
     servicio,
     activa: process.env.IA_PASARELA_ACTIVA === '1',
     esAdmin: isAdminEmail,
     anthropic: {
-      crear: (params) => cliente.messages.create(params as unknown as Anthropic.MessageCreateParamsNonStreaming),
+      crear: (params) => crear(params),
     },
     store: {
       async estadoCaja(cajaId) {

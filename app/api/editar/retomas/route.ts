@@ -1,7 +1,8 @@
 import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
-import { claudeConTope, topeAbort } from "@/app/lib/claude-tope";
+import { topeAbort } from "@/app/lib/claude-tope";
 import { cobrar } from "@/app/lib/editar-cobro";
 import { EDITAR_PRECIOS } from "@/app/lib/editar";
+import { geminiJson } from "@/app/lib/gemini-llm";
 
 // Retomas y falsos comienzos del editor de cortos (portado de TrustMind):
 //   1) detector determinista de repeticiones inmediatas (gratis, siempre)
@@ -60,19 +61,18 @@ const RETAKE_SCHEMA = {
   additionalProperties: false,
 };
 
-async function claudeCuts(words: Word[], prompt: string, crear: ReturnType<typeof claudeConTope>): Promise<IdxCut[]> {
+async function geminiCuts(words: Word[], prompt: string, apiKey: string, signal: AbortSignal): Promise<IdxCut[]> {
   const numbered = words.map((w, i) => `[${i}]${w.word}`).join(" ");
-  const resp = await crear({
-    model: "claude-sonnet-5",
-    max_tokens: 8000,
-    output_config: { format: { type: "json_schema", schema: RETAKE_SCHEMA } },
-    messages: [{ role: "user", content: prompt.replace("{TRANSCRIPT}", numbered) }],
-  });
-  const block = resp.content.find((b) => b.type === "text");
-  if (resp.stop_reason === "refusal" || !block) throw new Error(`retomas sin respuesta (${resp.stop_reason})`);
-  const cortes = JSON.parse(block.text).cortes;
-  if (!Array.isArray(cortes)) throw new Error("retomas: JSON sin cortes");
-  return cortes as IdxCut[];
+  const data = (await geminiJson({
+    apiKey,
+    signal,
+    maxTokens: 8000,
+    temperature: 0.1,
+    schema: RETAKE_SCHEMA,
+    prompt: prompt.replace("{TRANSCRIPT}", numbered),
+  })) as { cortes?: unknown };
+  if (!Array.isArray(data?.cortes)) throw new Error("retomas: JSON sin cortes");
+  return data.cortes as IdxCut[];
 }
 
 const RETAKE_PROMPT = `Eres editor de video. Transcripción de un video donde una persona habla SIN GUION: se traba, repite frases, hace falsos comienzos. Cada palabra con su ÍNDICE:
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
   if (words.length < 4) return Response.json({ cuts: [], removed: 0, cost: 0 });
 
   const basicos = detectImmediateRepeats(words);
-  const key = process.env.ANTHROPIC_API_KEY;
+  const key = process.env.GEMINI_API_KEY;
   if (!key) {
     // Sin IA configurada: solo cortes básicos y sin cobro.
     const cuts = mergeRanges(indicesToTime(basicos, words));
@@ -146,17 +146,17 @@ export async function POST(req: Request) {
   const cobro = await cobrar(user, EDITAR_PRECIOS.retomas, "editar:retomas");
   if (cobro instanceof Response) return cobro;
 
-  const crear = claudeConTope(key, topeAbort(maxDuration));
+  const tope = topeAbort(maxDuration);
   let idx: IdxCut[] = basicos;
   let warning: string | null = null;
   let cost = cobro.amount;
   try {
-    idx = idx.concat(await claudeCuts(words, RETAKE_PROMPT, crear));
+    idx = idx.concat(await geminiCuts(words, RETAKE_PROMPT, key, tope));
     if (body.condense) {
-      try { idx = idx.concat(await claudeCuts(words, CONDENSE_PROMPT, crear)); } catch { /* opcional */ }
+      try { idx = idx.concat(await geminiCuts(words, CONDENSE_PROMPT, key, tope)); } catch { /* opcional */ }
     }
   } catch (e) {
-    console.error("[editar/retomas] claude", e);
+    console.error("[editar/retomas] gemini", e);
     await cobro.refund("retomas con IA fallaron");
     cost = 0;
     warning = "La IA de retomas no respondió: se usaron cortes básicos y te devolvimos los créditos.";
