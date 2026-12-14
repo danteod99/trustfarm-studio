@@ -380,6 +380,21 @@ export default function Studio({ initialBalance, free }: { initialBalance: numbe
         {/* Crear | Editar: el Estudio y Editar funcionan como una sola herramienta. */}
         <CrearEditar activo="crear" />
 
+        {/* Acceso rápido al agente Director IA (desde link de TikTok/IG o MP4) */}
+        <Link
+          href="/estudio/director"
+          className="flex items-center justify-between gap-2 rounded-xl border border-sky-400/35 bg-sky-400/10 px-3.5 py-2.5 text-xs transition hover:bg-sky-400/20"
+        >
+          <span className="flex items-center gap-2">
+            <Sparkles size={15} className="shrink-0 text-sky-300" />
+            <span>
+              <strong className="block text-ink">Director IA · Recrear desde TikTok / IG</strong>
+              <span className="text-[11px] text-mute">Pega un link o MP4 y arma Biblia + escenas paso a paso</span>
+            </span>
+          </span>
+          <span className="font-semibold text-sky-300">Abrir →</span>
+        </Link>
+
         {/* Formatos */}
         <div>
           <label className={`${label} flex items-center justify-between`}>

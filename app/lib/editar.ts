@@ -14,13 +14,22 @@ export const EDITAR_PRECIOS = {
   clips: 50,
   /** Multiclipping + variación «Pantalla real laptop/TV» en cada clip (solo bucles; la compone el servicio de clips). */
   clipsVariacion: 80,
-  /** Perfil de TikTok: bajar hasta 10 videos de tu perfil (sin marca de agua), por trabajo. */
+  /** Perfil de TikTok o Instagram: bajar hasta 10 videos de un perfil, por trabajo. */
   perfil: 30,
-  /** Perfil de TikTok + variación «Pantalla real laptop/TV» en cada video, por trabajo. */
+  /** Perfil de TikTok o Instagram + variación «Pantalla real laptop/TV» o marco en cada video. */
   perfilVariacion: 50,
+  /** Descargar un link individual de TikTok o Instagram (sin marca de agua). */
+  descargar: 10,
+  /** Descargar un link individual de TikTok o Instagram + variación «Pantalla real» o marco. */
+  descargarVariacion: 30,
+  /** Director IA (Gemini): analizar video de referencia y armar Biblia + guion de escenas. */
+  directorAnalizar: 20,
 } as const;
 
-/** Límite diario de trabajos de Perfil de TikTok (los admins no tienen límite). */
+/** Límite diario de descargas individuales por link (los admins no tienen límite). */
+export const DESCARGAR_LIMITE_DIARIO = 20;
+
+/** Límite diario de trabajos de Perfil de TikTok/Instagram (los admins no tienen límite). */
 export const PERFIL_LIMITE_DIARIO = 5;
 
 /** Límite diario de videos en Multiclipping (los admins no tienen límite). */
