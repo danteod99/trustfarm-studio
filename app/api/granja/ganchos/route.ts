@@ -1,7 +1,8 @@
 import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
-import { claudeConTope, topeAbort } from "@/app/lib/claude-tope";
+import { topeAbort } from "@/app/lib/claude-tope";
 import { addCredits } from "@/app/lib/credits";
 import { cobrar } from "@/app/lib/editar-cobro";
+import { geminiJson } from "@/app/lib/gemini-llm";
 import { GANCHOS_POR_LOTE, hooksCost, normalizeHandle, parseNetwork, type HookSlot } from "@/app/lib/granja";
 import { HOOKS_SCHEMA, IDIOMAS, generateHooks, type Idioma } from "@/app/lib/granja-ganchos";
 
@@ -43,25 +44,22 @@ export async function POST(req: Request) {
     ? body.evitar.filter((h): h is string => typeof h === "string").map((h) => h.slice(0, 80)).slice(-300)
     : [];
 
-  const key = process.env.ANTHROPIC_API_KEY;
+  const key = process.env.GEMINI_API_KEY;
   if (!key) return Response.json({ error: "La IA de ganchos no está activa ahora. Puedes escribirlos tú." }, { status: 503 });
 
   const cost = hooksCost(slots.length);
   const cobro = await cobrar(user, cost, "granja:ganchos", "granja");
   if (cobro instanceof Response) return cobro;
 
-  const crear = claudeConTope(key, topeAbort(maxDuration));
-  const call = async (prompt: string) => {
-    const resp = await crear({
-      model: "claude-sonnet-5",
-      max_tokens: 16000,
-      output_config: { format: { type: "json_schema", schema: HOOKS_SCHEMA } },
-      messages: [{ role: "user", content: prompt }],
-    });
-    const block = resp.content.find((b) => b.type === "text");
-    if (resp.stop_reason === "refusal" || !block) throw new Error("Claude no devolvió ganchos");
-    return JSON.parse(block.text) as unknown;
-  };
+  const tope = topeAbort(maxDuration);
+  const call = async (prompt: string) => geminiJson({
+    apiKey: key,
+    signal: tope,
+    maxTokens: 16000,
+    temperature: 0.7,
+    schema: HOOKS_SCHEMA,
+    prompt,
+  });
 
   try {
     const { items, missing } = await generateHooks(slots, { tema, idioma, tono }, evitar, call);
@@ -81,8 +79,8 @@ export async function POST(req: Request) {
     }
     return Response.json({ items, missing, cost: charged });
   } catch (e) {
-    console.error("[granja/ganchos] claude:", e);
-    await cobro.refund("ganchos: claude falló");
+    console.error("[granja/ganchos] gemini:", e);
+    await cobro.refund("ganchos: gemini falló");
     return Response.json({ error: "La IA no respondió. No se te cobró: intenta de nuevo." }, { status: 502 });
   }
 }
