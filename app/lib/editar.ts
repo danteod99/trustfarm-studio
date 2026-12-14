@@ -24,7 +24,13 @@ export const EDITAR_PRECIOS = {
   descargarVariacion: 30,
   /** Director IA (Gemini): analizar video de referencia y armar Biblia + guion de escenas. */
   directorAnalizar: 20,
+  /** Variaciones únicas en la nube (VPS) por lote para usuarios sin Pro (Pro y admins = 0). */
+  variacionesNube: 10,
 } as const;
+
+/** Límite diario de lotes de Variaciones únicas en la nube (los admins no tienen límite). */
+export const VARIACIONES_LIMITE_DIARIO_PRO = 20;
+export const VARIACIONES_LIMITE_DIARIO_FREE = 5;
 
 /** Límite diario de descargas individuales por link (los admins no tienen límite). */
 export const DESCARGAR_LIMITE_DIARIO = 20;

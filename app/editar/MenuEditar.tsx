@@ -1,8 +1,9 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Clapperboard, Copy, Crown, Film, Inbox, Radio, Scissors, Upload, UserRound, Users, UserRoundCog, Wand2 } from "lucide-react";
+import { Clapperboard, Cloud, Copy, Crown, Film, Inbox, Loader2, Radio, Scissors, Upload, UserRound, Users, UserRoundCog, Wand2 } from "lucide-react";
 import CrearEditar from "@/app/components/CrearEditar";
 import { useEditar } from "@/app/editar/EditarContexto";
 
@@ -22,12 +23,48 @@ const GRANJA = [
   { s: "equipo", icon: UserRoundCog, label: "Equipo" },
 ] as { s: string; icon: typeof Inbox; label: string; href?: string }[];
 
-// Panel izquierdo de Editar (mismo estilo que el del Estudio): subir video, herramientas y la granja.
+interface TrabajoActivo {
+  id: string;
+  tipo: string;
+  href: string;
+  nombre: string;
+  status: string;
+  progress: string | null;
+}
+
+// Panel izquierdo de Editar (mismo estilo que el del Estudio): subir video, herramientas, trabajos en la nube y la granja.
 export default function MenuEditar() {
   const path = usePathname();
   const q = useSearchParams();
   const { pendientes } = useEditar();
+  const [activos, setActivos] = useState<TrabajoActivo[]>([]);
   const seccion = q.get("s") ?? "videos";
+
+  const cargarActivos = useCallback(async () => {
+    try {
+      const r = await fetch("/api/editar/activos");
+      if (r.ok) {
+        const d = await r.json();
+        setActivos(Array.isArray(d.activos) ? d.activos : []);
+      }
+    } catch { /* sin red */ }
+  }, []);
+
+  useEffect(() => {
+    cargarActivos();
+    const onRefresh = () => { cargarActivos(); };
+    window.addEventListener("trustfarm:trabajos-actualizados", onRefresh);
+    return () => window.removeEventListener("trustfarm:trabajos-actualizados", onRefresh);
+  }, [path, cargarActivos]);
+
+  useEffect(() => {
+    if (!activos.length) return;
+    const t = setInterval(cargarActivos, 6000);
+    return () => clearInterval(t);
+  }, [activos.length, cargarActivos]);
+
+  const countPorHref = (href: string) => activos.filter((a) => a.href === href).length;
+
   const item = (on: boolean) =>
     `flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition ${
       on ? "bg-brand/15 font-semibold text-ink ring-1 ring-brand/50" : "text-mute hover:bg-panel-2 hover:text-ink"
@@ -48,18 +85,45 @@ export default function MenuEditar() {
         <nav className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
           {HERRAMIENTAS.map((h) => {
             const on = path.startsWith(h.href);
+            const nActivos = countPorHref(h.href);
             return (
               <Link key={h.href} href={h.href} className={item(on)}>
                 <h.icon size={16} className={on ? "text-brand-2" : ""} />
-                <span className="flex flex-col leading-tight">
+                <span className="flex flex-1 flex-col leading-tight">
                   {h.label}
                   <span className="hidden text-[11px] font-normal text-mute lg:block">{h.sub}</span>
                 </span>
+                {nActivos > 0 && (
+                  <span title="Procesando en la nube" className="inline-flex items-center gap-1 rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300">
+                    <Loader2 size={10} className="animate-spin" /> {nActivos}
+                  </span>
+                )}
               </Link>
             );
           })}
         </nav>
       </div>
+
+      {activos.length > 0 && (
+        <div className="hidden rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-2.5 lg:block">
+          <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-cyan-300">
+            <Cloud size={12} /> En segundo plano ({activos.length})
+          </p>
+          <ul className="space-y-1">
+            {activos.slice(0, 4).map((a) => (
+              <li key={a.id}>
+                <Link href={a.href} className="block rounded-md px-1.5 py-1 text-[11px] transition hover:bg-panel-2">
+                  <span className="block truncate font-medium text-ink">{a.nombre}</span>
+                  <span className="flex items-center gap-1 text-[10px] text-cyan-300/90">
+                    <Loader2 size={9} className="shrink-0 animate-spin" />
+                    <span className="truncate">{a.progress || (a.status === "pendiente" ? "En cola" : "Procesando…")}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div>
         <p className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-mute">
