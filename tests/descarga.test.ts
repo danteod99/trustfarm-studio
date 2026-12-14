@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  baseDeArchivo, carpetaDeBucle, faltantes, limpiarNombre, nombreLibre, sincronizar, ESTADO_VACIO, CONCURRENCIA,
+  baseDeArchivo, carpetaDeBucle, carpetaDeCuenta, carpetasDestino, faltantes, limpiarNombre, nombreLibre, sincronizar, ESTADO_VACIO, CONCURRENCIA,
   type CarpetaPort, type EntregaWeb, type EstadoDescarga, type ServidorPort,
 } from '../app/lib/descarga-core.ts'
 
@@ -95,4 +95,28 @@ test('sincronizar: respeta ids ya guardados del estado', async () => {
   const r = await sincronizar(w.deps)
   assert.equal(r.guardadas, 1)
   assert.equal(w.estado.guardados.length, 2)
+})
+
+test('carpetaDeCuenta y carpetasDestino: usa @cuenta cuando hay cuentas asignadas, o cae al bucle', () => {
+  assert.equal(carpetaDeCuenta('@princeofbots'), '@princeofbots')
+  assert.equal(carpetaDeCuenta('trustmind.app'), '@trustmind.app')
+  assert.equal(carpetaDeCuenta('  @@mi_cuenta/mal? '), '@mi_cuenta_mal')
+  assert.equal(carpetaDeCuenta('///'), null)
+  assert.deepEqual(carpetasDestino(ent(1, { carpetas: ['princeofbots', '@princeofbots', '@trustmind.app'] })), ['@princeofbots', '@trustmind.app'])
+  assert.deepEqual(carpetasDestino(ent(1, { carpetas: [] })), ['Mi_bucle_nandu-abcdef12'])
+})
+
+test('sincronizar: guarda en la sub-carpeta de cada cuenta asignada descargando el video una sola vez', async () => {
+  let descargas = 0
+  const item = ent(1, { carpetas: ['@princeofbots', '@trustmind.app'] })
+  const w = mundo([item])
+  const origDescargar = w.deps.servidor.descargar
+  w.deps.servidor.descargar = async (url) => { descargas++; return origDescargar(url) }
+  const r = await sincronizar(w.deps)
+  assert.equal(r.guardadas, 1)
+  assert.equal(descargas, 1)
+  assert.ok(w.archivos.has('@princeofbots/Titulo_1_hola-00000001.mp4'))
+  assert.equal(w.archivos.get('@princeofbots/Titulo_1_hola-00000001.txt'), 'caption 1')
+  assert.ok(w.archivos.has('@trustmind.app/Titulo_1_hola-00000001.mp4'))
+  assert.equal(w.archivos.get('@trustmind.app/Titulo_1_hola-00000001.txt'), 'caption 1')
 })

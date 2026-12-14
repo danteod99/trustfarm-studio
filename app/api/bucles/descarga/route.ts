@@ -1,5 +1,6 @@
 import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
 import { CLIPS_BUCKET } from "@/app/lib/clips";
+import { carpetasPorEntrega } from "@/app/lib/descarga-cuentas";
 import { supabaseAdmin } from "@/app/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -26,14 +27,21 @@ export async function POST(req: Request) {
   if (!lote.length) return Response.json({ items: [], restantes: 0, disponible: true });
 
   const loopIds = [...new Set(lote.map((r) => r.loop_id))];
-  const { data: loops } = await db.from("tool_loops").select("id, name").in("id", loopIds).eq("owner", user.id);
+  const [{ data: loops }, cuentasMap] = await Promise.all([
+    db.from("tool_loops").select("id, name").in("id", loopIds).eq("owner", user.id),
+    carpetasPorEntrega(lote.map((r) => String(r.id)), user.id),
+  ]);
   const nombre = new Map((loops ?? []).map((l) => [l.id as string, String(l.name)]));
   const { data: signed, error: eFirma } = await db.storage.from(CLIPS_BUCKET).createSignedUrls(lote.map((r) => r.storage_path), 3600);
   if (eFirma) return Response.json({ error: "No se pudieron firmar las descargas." }, { status: 500 });
   const url = new Map((signed ?? []).filter((s) => s.signedUrl && s.path).map((s) => [s.path as string, s.signedUrl]));
-  const items = lote.map((r) => ({
-    id: r.id, loop_id: r.loop_id, loop_name: nombre.get(r.loop_id) ?? "bucle", titulo: r.titulo ?? "", caption: r.caption ?? "",
-    video_url: url.get(r.storage_path) ?? null, bytes: r.bytes,
-  }));
+  const items = lote.map((r) => {
+    const carpetas = cuentasMap.get(String(r.id));
+    return {
+      id: r.id, loop_id: r.loop_id, loop_name: nombre.get(r.loop_id) ?? "bucle", titulo: r.titulo ?? "", caption: r.caption ?? "",
+      video_url: url.get(r.storage_path) ?? null, bytes: r.bytes,
+      ...(carpetas?.length ? { carpetas } : {}),
+    };
+  });
   return Response.json({ items, restantes: faltan.length - lote.length, disponible: true });
 }

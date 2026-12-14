@@ -7,6 +7,8 @@
 export interface EntregaWeb {
   id: string; loop_id: string; loop_name: string; titulo: string; caption: string;
   video_url: string | null; bytes?: number | null;
+  /** Carpetas por cuenta (ej. ["@princeofbots"]) cuando el video fue asignado a cuentas en Studio. */
+  carpetas?: string[];
 }
 
 export interface EstadoDescarga {
@@ -29,8 +31,22 @@ export function limpiarNombre(s: string, max = 60, vacio = "video"): string {
   return t || vacio;
 }
 
+/** Sub-carpeta de cuenta segura para Windows/macOS/Linux: `@usuario`. Coincide con `deviceFolderNames` del desktop. */
+export function carpetaDeCuenta(handle: string): string | null {
+  const sinArroba = String(handle ?? "").trim().replace(/^@+/, "");
+  const limpio = limpiarNombre(sinArroba, 48, "");
+  return limpio ? `@${limpio}` : null;
+}
+
 /** Sub-carpeta del bucle: `<nombre>-<id8>`. */
 export const carpetaDeBucle = (e: Pick<EntregaWeb, "loop_id" | "loop_name">) => `${limpiarNombre(e.loop_name, 40, "bucle")}-${e.loop_id.replace(/-/g, "").slice(0, 8)}`;
+
+/** Carpetas destino para guardar una entrega: una por cuenta si tiene cuentas asignadas, o la del bucle. */
+export function carpetasDestino(e: Pick<EntregaWeb, "loop_id" | "loop_name" | "carpetas">): string[] {
+  const cuentas = [...new Set((e.carpetas ?? []).map(carpetaDeCuenta).filter((x): x is string => !!x))];
+  return cuentas.length ? cuentas : [carpetaDeBucle(e)];
+}
+
 /** Base de archivo: `<titulo>-<id8>` (sin extensión). El video es `.mp4` y el caption `.txt`. */
 export const baseDeArchivo = (e: Pick<EntregaWeb, "id" | "titulo">) => `${limpiarNombre(e.titulo, 60)}-${e.id.replace(/-/g, "").slice(0, 8)}`;
 
@@ -75,18 +91,20 @@ export interface AlmacenPort {
 }
 export interface ResultadoSync { guardadas: number; errores: string[]; restantes: number }
 
-/** Guarda una entrega: primero el video, luego el caption; solo si ambos salen bien se considera guardada. */
+/** Guarda una entrega en cada carpeta destino (por cuenta si tiene, si no por bucle): video + caption .txt. */
 export async function guardarEntrega(e: EntregaWeb, carpeta: CarpetaPort, srv: Pick<ServidorPort, "descargar">): Promise<void> {
   if (!e.video_url) throw new Error("Sin URL de descarga.");
-  const sub = carpetaDeBucle(e);
+  const subs = carpetasDestino(e);
   const base = baseDeArchivo(e);
   const blob = await srv.descargar(e.video_url);
   if (!blob.size) throw new Error("El archivo llegó vacío.");
-  const mp4 = await nombreLibre(base, "mp4", (n) => carpeta.existe(sub, n));
-  await carpeta.escribir(sub, mp4, blob);
-  if (e.caption.trim()) {
-    const txt = `${mp4.replace(/\.mp4$/, "")}.txt`; // mismo nombre que el video, aunque se haya sufijado
-    if (!(await carpeta.existe(sub, txt))) await carpeta.escribir(sub, txt, e.caption.trim());
+  for (const sub of subs) {
+    const mp4 = await nombreLibre(base, "mp4", (n) => carpeta.existe(sub, n));
+    await carpeta.escribir(sub, mp4, blob);
+    if (e.caption.trim()) {
+      const txt = `${mp4.replace(/\.mp4$/, "")}.txt`; // mismo nombre que el video, aunque se haya sufijado
+      if (!(await carpeta.existe(sub, txt))) await carpeta.escribir(sub, txt, e.caption.trim());
+    }
   }
 }
 
