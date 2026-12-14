@@ -5,6 +5,7 @@
 import type { Profile } from "./video/profiles.ts";
 import { FONTS_DIR, FONT_NAME, assEscape, assTime, captionLines, type SubSegment, type SubWord } from "./video/ass.ts";
 import { TONOS, type Idioma } from "./granja-ganchos.ts";
+import { normalizarDestinoPc, type DestinoPc } from "./pc-directa.ts";
 
 export { FONTS_DIR };
 
@@ -74,6 +75,8 @@ export interface Plantilla {
   caption: { base: string; hashtags: string };
   /** Opciones guardadas de cada herramienta para esta cuenta (cada herramienta las valida al cargarlas). */
   herramientas: Partial<Record<Herramienta, Record<string, unknown>>>;
+  /** Destino de envío directo a una PC conectada (TrustFarm Desktop). */
+  destinoPc?: DestinoPc;
 }
 
 /** Hash estable de un texto → [0,1). */
@@ -151,6 +154,7 @@ export function normalizarPlantilla(raw: unknown, cuentaId: string): Plantilla {
     marca: { activo: m.activo === true, texto: texto(m.texto, 40) },
     caption: { base: texto(c.base, 1500), hashtags: texto(c.hashtags, 300) },
     herramientas: normalizarHerramientas(r.herramientas),
+    ...(normalizarDestinoPc(r.destinoPc) ? { destinoPc: normalizarDestinoPc(r.destinoPc) } : {}),
   };
 }
 
