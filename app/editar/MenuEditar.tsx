@@ -11,7 +11,7 @@ const HERRAMIENTAS = [
   { href: "/editar/cortos", icon: Scissors, label: "Editor de cortos", sub: "Sin silencios + subtítulos" },
   { href: "/editar/clips", icon: Clapperboard, label: "Multiclipping", sub: "Video largo → clips" },
   { href: "/editar/unir", icon: Film, label: "Unir escenas", sub: "Escenas de 8 s → historia" },
-  { href: "/editar/perfil", icon: UserRound, label: "Perfil de TikTok", sub: "Baja tus videos" },
+  { href: "/editar/perfil", icon: UserRound, label: "TikTok e Instagram", sub: "Baja videos o perfiles" },
   { href: "/editar/en-vivo", icon: Radio, label: "Clipeo en vivo", sub: "Clips de un live" },
 ];
 

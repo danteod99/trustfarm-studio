@@ -38,15 +38,25 @@ export default function Unir() {
   const playerRef = useRef<HTMLVideoElement>(null);
   const busy = status !== null;
 
-  // Biblioteca (últimos 60 videos) y, si viene ?historia=<id>, sus escenas ya en orden.
+  // Biblioteca (últimos 60 videos) y, si viene ?historia=<id> o ?ids=a,b,c (Director IA), sus escenas ya en orden.
   useEffect(() => {
-    const historia = new URLSearchParams(window.location.search).get("historia");
-    const get = (q: string) =>
-      fetch(`/api/generations?${q}`)
+    const q = new URLSearchParams(window.location.search);
+    const historia = q.get("historia");
+    const idsParam = q.get("ids");
+    const get = (qs: string) =>
+      fetch(`/api/generations?${qs}`)
         .then((r) => (r.ok ? r.json() : { generations: [] }))
         .then((d) => ((d.generations ?? []) as PublicGeneration[]).filter(ready))
         .catch(() => [] as PublicGeneration[]);
-    get("kind=video&limit=60").then(setLibrary);
+    get("kind=video&limit=60").then((all) => {
+      setLibrary(all);
+      if (idsParam) {
+        const order = idsParam.split(",").map((s) => s.trim()).filter(Boolean);
+        const byId = new Map(all.map((g) => [g.id, g]));
+        const found = order.map((id) => byId.get(id)).filter((g): g is PublicGeneration => !!g);
+        if (found.length) setClips(found.map(clip));
+      }
+    });
     if (historia) {
       get(`kind=video&limit=60&story=${encodeURIComponent(historia)}`).then((escenas) =>
         setClips(

@@ -51,6 +51,7 @@ test('creditCost: el único caso con medio crédito por segundo redondea hacia a
 test('herramientas: precios de /editar y en vivo ×10', () => {
   assert.deepEqual({ ...EDITAR_PRECIOS }, {
     transcripcion: 30, retomas: 50, detectarSubs: 10, clips: 50, clipsVariacion: 80, perfil: 30, perfilVariacion: 50,
+    descargar: 10, descargarVariacion: 30, directorAnalizar: 20,
   })
   assert.equal(EN_VIVO_CREDITOS, 20)
 })

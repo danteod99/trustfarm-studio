@@ -42,7 +42,7 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const opts = opcionesPerfil(body);
-  if (!opts) return Response.json({ error: "Escribe un usuario de TikTok válido (por ejemplo @tucuenta)." }, { status: 400 });
+  if (!opts) return Response.json({ error: "Escribe un usuario de TikTok o Instagram válido (por ejemplo @tucuenta)." }, { status: 400 });
 
   const admin = isAdminEmail(user.email);
   const email = user.email.toLowerCase();
@@ -72,10 +72,11 @@ export async function POST(req: Request) {
     }
   }
   const cobro: CobroClip = { creditos, ref, user_id: user.id };
+  const nombre = opts.red === "instagram" ? `IG @${opts.handle}` : `@${opts.handle}`;
   const { data: job, error } = await db
     .from("clip_jobs")
     .insert({
-      user_email: email, user_id: user.id, nombre: `@${opts.handle}`, status: "pendiente", progress: "En cola",
+      user_email: email, user_id: user.id, nombre, status: "pendiente", progress: "En cola",
       options: { ...opts, origen: "trustfarm", cobro },
     })
     .select("id")
