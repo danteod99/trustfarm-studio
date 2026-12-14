@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Clapperboard, Copy, Crown, Film, Inbox, Radio, Scissors, Upload, UserRound, Users, UserRoundCog, Wand2 } from "lucide-react";
+import { Clapperboard, Copy, Crown, Film, HardDrive, Inbox, Radio, Scissors, Upload, UserRound, Users, UserRoundCog, Wand2 } from "lucide-react";
 import CrearEditar from "@/app/components/CrearEditar";
 import { useEditar } from "@/app/editar/EditarContexto";
 
@@ -17,6 +17,7 @@ const HERRAMIENTAS = [
 
 const GRANJA = [
   { s: "por-cuenta", icon: Wand2, label: "Crear por cuenta", href: "/editar/por-cuenta" },
+  { s: "pcs", icon: HardDrive, label: "PCs conectadas", href: "/editar/pcs" },
   { s: "videos", icon: Inbox, label: "Enviados y revisión" },
   { s: "personas", icon: Users, label: "Personas y cuentas" },
   { s: "equipo", icon: UserRoundCog, label: "Equipo" },

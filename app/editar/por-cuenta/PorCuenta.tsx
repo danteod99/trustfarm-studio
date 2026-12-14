@@ -26,6 +26,9 @@ import {
   assDePlantilla, captionFinal, clipDeCuenta, getLook, plantillaPorDefecto, type Plantilla,
 } from "@/app/lib/plantillas";
 import {
+  cargarPcsDisponibles, enviarVideoAPc, leerDestinosLocal, type DestinoPc, type PcDirecta,
+} from "@/app/lib/pc-directa";
+import {
   extractAudioMp3, fmtMB, getVideoInfo, loadEngine, mountFont, onProgress, renderVariation, resetEngine, safeDelete,
   writeInput, type SubSegment, type SubWord,
 } from "@/app/lib/video";
@@ -43,7 +46,7 @@ interface Resultado {
   titulo: string;
   gancho: string;
   incluir: boolean;
-  envio?: { pct: number; ok?: boolean; error?: string };
+  envio?: { pct: number; ok?: boolean; error?: string; detalle?: string };
 }
 
 interface Gancho { hook: string; caption: string }
@@ -72,6 +75,8 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
   const [resultados, setResultados] = useState<Resultado[]>([]);
   const [aprobar, setAprobar] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [pcs, setPcs] = useState<PcDirecta[]>([]);
+  const [destinosLocal, setDestinosLocal] = useState<Record<string, DestinoPc>>({});
   const cancelRef = useRef(false);
   const resRef = useRef(resultados);
   resRef.current = resultados;
@@ -92,6 +97,8 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
   useEffect(() => {
     const f = tomar();
     if (f.length) addFiles(f);
+    setDestinosLocal(leerDestinosLocal());
+    cargarPcsDisponibles().then(({ pcs: lista }) => setPcs(lista));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -286,17 +293,33 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
   const enviar = async () => {
     if (!aEnviar.length || enviando || sinTitulo) return;
     setEnviando(true); setError(null);
+    const pcPorId = new Map(pcs.map((p) => [p.id, p]));
     for (let i = 0; i < resultados.length; i++) {
       const r = resRef.current[i];
       const c = cuentaPorId.get(r.cuentaId);
       if (!r.incluir || r.envio?.ok || !c?.persona_id) continue;
       cambiar(i, { envio: { pct: 0 } });
       try {
-        await enviarVideo({
-          espacio, archivo: r.blob, nombre: `${c.handle}_${r.clip.replace(/\.[^.]+$/, "")}.mp4`, personaId: c.persona_id,
-          cuentas: [c.id], titulo: r.titulo, caption: r.caption, aprobar, onPct: (pct) => cambiar(i, { envio: { pct } }),
-        });
-        cambiar(i, { envio: { pct: 100, ok: true } });
+        const dest = plantillas[c.id]?.destinoPc ?? destinosLocal[c.id];
+        const pc = dest ? pcPorId.get(dest.pcId) : undefined;
+        const nombreArchivo = `${c.handle}_${r.clip.replace(/\.[^.]+$/, "")}.mp4`;
+        if (pc) {
+          const res = await enviarVideoAPc(pc, {
+            blob: r.blob,
+            nombre: nombreArchivo,
+            subcarpeta: dest?.subcarpeta || `@${c.handle}`,
+            titulo: r.titulo,
+            caption: r.caption,
+            onPct: (pct) => cambiar(i, { envio: { pct } }),
+          });
+          cambiar(i, { envio: { pct: 100, ok: true, detalle: `${pc.nombre}/${res.rutaRelativa}` } });
+        } else {
+          await enviarVideo({
+            espacio, archivo: r.blob, nombre: nombreArchivo, personaId: c.persona_id,
+            cuentas: [c.id], titulo: r.titulo, caption: r.caption, aprobar, onPct: (pct) => cambiar(i, { envio: { pct } }),
+          });
+          cambiar(i, { envio: { pct: 100, ok: true } });
+        }
       } catch (e) {
         cambiar(i, { envio: { pct: 0, error: (e as Error).message } });
       }
@@ -349,7 +372,9 @@ export default function PorCuenta({ subsCost }: { subsCost: number }) {
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="truncate text-mute">{r.clip}</span>
                     {r.envio?.ok ? (
-                      <span className="flex items-center gap-1 text-emerald-400"><CheckCircle2 size={13} /> Enviado</span>
+                      <span className="flex items-center gap-1 text-emerald-400" title={r.envio.detalle}>
+                        <CheckCircle2 size={13} /> {r.envio.detalle ? "Guardado en PC" : "Enviado"}
+                      </span>
                     ) : r.envio?.error ? (
                       <span className="flex items-center gap-1 text-red-400" title={r.envio.error}><XCircle size={13} /> {r.envio.error.slice(0, 40)}</span>
                     ) : r.envio ? (
