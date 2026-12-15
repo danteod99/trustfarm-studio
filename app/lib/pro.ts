@@ -4,7 +4,7 @@ import { addCredits } from "@/app/lib/credits";
 import { CONTACTO } from "@/app/lib/minipc";
 import { supabaseAdmin } from "@/app/lib/supabase/admin";
 import {
-  PRO_CREDITOS, PRO_WHATSAPP_TEXTO, periodosPendientes, proActivo, readPro, refCreditosPro, type StudioPro,
+  PRO_CREDITOS, PRO_WHATSAPP_TEXTO, activarPro, periodosPendientes, proActivo, readPro, refCreditosPro, type StudioPro,
 } from "@/app/lib/pro-core";
 
 // TrustFarm Studio Pro en el servidor: leer, guardar y acreditar los créditos mensuales.
@@ -58,6 +58,27 @@ export async function acreditarMesesPro(user: Pick<User, "id" | "app_metadata">,
     }
   }
   return ultimo - pro.acreditado;
+}
+
+/**
+ * Pro pagado con cripto (NOWPayments): suma `meses` con la misma regla que el admin (activarPro): si ya tiene
+ * Pro vigente se alarga desde su fecha de fin, si no empieza hoy. No toca la suscripción de Stripe
+ * (app_metadata.studio_sub es otro campo). Si ya tiene Pro SIN vencimiento no se acorta: se abonan los
+ * créditos del mes pagado (ref única de la orden). Lanza si no pudo guardar (el webhook responde 500 y se reintenta).
+ */
+export async function activarProCripto(userId: string, meses: number, orderId: string, refCreditos: string): Promise<{ hasta: string | null; soloCreditos: boolean }> {
+  const { data, error } = await supabaseAdmin().auth.admin.getUserById(userId);
+  if (error || !data.user) throw new Error(`usuario ${userId}: ${error?.message ?? "no existe"}`);
+  const prev = readPro(data.user.app_metadata);
+  if (proActivo(prev) && prev!.hasta === null) {
+    await addCredits(userId, PRO_CREDITOS, "cripto", refCreditos, { tipo: "pro30", order_id: orderId, pro_sin_vencimiento: true });
+    return { hasta: null, soloCreditos: true };
+  }
+  const pro = activarPro(prev, meses, `nowpayments:${orderId}`);
+  await guardarPro(userId, pro);
+  // Créditos del primer mes ya (si extiende un Pro vigente, el mes nuevo se acredita cuando empiece).
+  await acreditarMesesPro({ id: userId, app_metadata: { ...data.user.app_metadata, studio_pro: pro } });
+  return { hasta: pro.hasta, soloCreditos: false };
 }
 
 export const PRO_WHATSAPP_URL = `${CONTACTO.whatsappUrl}?text=${encodeURIComponent(PRO_WHATSAPP_TEXTO)}`;

@@ -26,17 +26,23 @@ export async function GET() {
   if (!admin || !isAdminEmail(admin.email)) return FORBIDDEN();
   const db = supabaseAdmin();
 
-  const [wallets, sales, gens] = await Promise.all([
+  const [wallets, stripeSales, cripto, gens] = await Promise.all([
     all<{ user_id: string; credits: number }>(db, "ai_wallets", "user_id, credits"),
     all<{ user_id: string; meta: { amount_usd?: number } | null }>(db, "ai_ledger", "user_id, meta", (q) => q.eq("reason", "stripe")),
+    // Pagos con cripto entregados. Sin la tabla (SQL 23 sin aplicar) se ignoran.
+    all<{ user_id: string; monto_usd: number }>(db, "ai_cripto_ordenes", "user_id, monto_usd", (q) => q.eq("estado", "entregada")).catch(() => []),
     all<{ user_id: string; created_at: string }>(db, "ai_generations", "user_id, created_at"),
   ]);
+  const sales = [
+    ...stripeSales.map((s) => ({ user_id: s.user_id, usd: Number(s.meta?.amount_usd) || 0 })),
+    ...cripto.map((s) => ({ user_id: s.user_id, usd: Number(s.monto_usd) || 0 })),
+  ];
 
   const credits = new Map(wallets.map((w) => [w.user_id, w.credits]));
   const spent = new Map<string, { usd: number; n: number }>();
   for (const s of sales) {
     const t = spent.get(s.user_id) ?? { usd: 0, n: 0 };
-    t.usd += Number(s.meta?.amount_usd) || 0;
+    t.usd += s.usd;
     t.n++;
     spent.set(s.user_id, t);
   }
