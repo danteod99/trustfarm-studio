@@ -53,7 +53,7 @@ export async function chargeCredits(userId: string, amount: number, reason: stri
 
 /**
  * Abona créditos. Con el mismo `ref` solo se aplica una vez (webhooks repetidos, reembolsos dobles).
- * Pagos (`stripe`) y regalos (`admin`) traen montos del código o tecleados en la unidad nueva: esperan a la migración.
+ * Pagos (`stripe`, `cripto`) y regalos (`admin`) traen montos del código o tecleados en la unidad nueva: esperan a la migración.
  */
 export async function addCredits(
   userId: string,
@@ -62,7 +62,7 @@ export async function addCredits(
   ref: string,
   meta: Record<string, unknown> = {}
 ): Promise<number> {
-  if ((reason === "stripe" || reason === "admin") && !(await unidadCreditosLista())) throw new Error(MANTENIMIENTO_CREDITOS);
+  if ((reason === "stripe" || reason === "admin" || reason === "cripto") && !(await unidadCreditosLista())) throw new Error(MANTENIMIENTO_CREDITOS);
   const { data, error } = await supabaseAdmin().rpc("ai_credit", {
     p_user: userId,
     p_amount: amount,

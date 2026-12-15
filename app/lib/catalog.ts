@@ -299,6 +299,13 @@ export const OFERTA_PRUEBA_ACTIVA = false;
 /** Plan mensual (Stripe Billing, precio STRIPE_SUB_PRICE_ID). Los créditos se acumulan como los de los paquetes. */
 export const PLAN = { id: "mensual", name: "Plan mensual", priceUsd: 20, credits: 2600, bonus: "+30 %" } as const;
 
+/**
+ * TrustFarm Studio Pro por 30 días (1 mes de calendario) en un solo pago con cripto (NOWPayments), sin renovación.
+ * Activa/extiende app_metadata.studio_pro (pro-core) e incluye los créditos del mes (PRO_CREDITOS = PLAN.credits).
+ * Precio = el del Plan mensual: cambiar aquí si Dante decide otro. El precio que se cobra sale SOLO de aquí.
+ */
+export const PRO_CRIPTO = { id: "pro30", name: "TrustFarm Studio Pro · 30 días", priceUsd: PLAN.priceUsd, meses: 1 } as const;
+
 export function getPack(id: string): Pack | undefined {
   return id === PACK_PRUEBA.id ? PACK_PRUEBA : PACKS.find((p) => p.id === id);
 }

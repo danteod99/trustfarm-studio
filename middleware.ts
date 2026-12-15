@@ -40,5 +40,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook|api/meta/|ffmpeg/|fonts/|.*\\.(?:png|jpg|svg|webp|ico|wasm|ttf|mp4|webm|json)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook|api/nowpayments/webhook|api/meta/|ffmpeg/|fonts/|.*\\.(?:png|jpg|svg|webp|ico|wasm|ttf|mp4|webm|json)$).*)"],
 };
