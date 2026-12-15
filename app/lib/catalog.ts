@@ -304,6 +304,9 @@ export const PLAN = { id: "mensual", name: "Plan mensual", priceUsd: 20, credits
  * Activa/extiende app_metadata.studio_pro (pro-core) e incluye los créditos del mes (PRO_CREDITOS = PLAN.credits).
  * Precio = el del Plan mensual: cambiar aquí si Dante decide otro. El precio que se cobra sale SOLO de aquí.
  */
+/** Monto mínimo de una compra con cripto (NOWPayments). Los paquetes más baratos solo se venden con tarjeta. */
+export const CRIPTO_MIN_USD = 20;
+
 export const PRO_CRIPTO = { id: "pro30", name: "TrustFarm Studio Pro · 30 días", priceUsd: PLAN.priceUsd, meses: 1 } as const;
 
 export function getPack(id: string): Pack | undefined {

@@ -1,6 +1,6 @@
 import { getUser, UNAUTHORIZED } from "@/app/lib/auth";
 import { BRAND } from "@/app/lib/brand";
-import { PACKS, PRO_CRIPTO, PLAN } from "@/app/lib/catalog";
+import { CRIPTO_MIN_USD, PACKS, PRO_CRIPTO, PLAN } from "@/app/lib/catalog";
 import { proActivo, readPro } from "@/app/lib/pro-core";
 import { navegadorAMetadata } from "@/app/lib/pixel-server";
 import { supabaseAdmin } from "@/app/lib/supabase/admin";
@@ -37,6 +37,9 @@ export async function POST(req: Request) {
     // Solo paquetes públicos (la oferta de $1 no va por cripto).
     const pack = PACKS.find((p) => p.id === String(b.pack || ""));
     if (!pack) return Response.json({ error: "Paquete no válido." }, { status: 400 });
+    if (pack.priceUsd < CRIPTO_MIN_USD) {
+      return Response.json({ error: `El pago con cripto es desde US$${CRIPTO_MIN_USD}.` }, { status: 400 });
+    }
     tipo = "creditos";
     packId = pack.id;
     creditos = pack.credits;

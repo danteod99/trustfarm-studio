@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Bitcoin, CalendarClock, CheckCircle2, Clock, Loader2, Repeat, ShieldCheck } from "lucide-react";
-import { OFERTA_PRUEBA_ACTIVA, PACKS, PACK_PRUEBA, PLAN, PRO_CRIPTO, getPack } from "@/app/lib/catalog";
+import { CRIPTO_MIN_USD, OFERTA_PRUEBA_ACTIVA, PACKS, PACK_PRUEBA, PLAN, PRO_CRIPTO, getPack } from "@/app/lib/catalog";
 import { eventoStudio } from "@/app/lib/pixel";
 
 interface Me {
@@ -224,7 +224,7 @@ export default function Credits({ cripto = false }: { cripto?: boolean }) {
               {buying === p.id ? <Loader2 size={15} className="animate-spin" /> : null}
               Comprar
             </button>
-            {cripto && (
+            {cripto && p.priceUsd >= CRIPTO_MIN_USD && (
               <button onClick={() => buyCripto("creditos", p.id)} disabled={!!buying} className="btn-ghost mt-2 !py-1.5 text-sm">
                 {buying === `cripto:${p.id}` ? <Loader2 size={14} className="animate-spin" /> : <Bitcoin size={14} />} Pagar con cripto
               </button>
@@ -234,7 +234,7 @@ export default function Credits({ cripto = false }: { cripto?: boolean }) {
       </div>
       <p className="mt-4 flex items-center gap-2 text-sm text-mute">
         <ShieldCheck size={15} /> Pago seguro con tarjeta a través de Stripe. El plan se renueva cada mes hasta que lo canceles.
-        {cripto && " También aceptamos cripto (NOWPayments): se acredita al confirmarse en la red."}
+        {cripto && ` También aceptamos cripto (NOWPayments) desde US$${CRIPTO_MIN_USD}: se acredita al confirmarse en la red.`}
       </p>
 
       <h2 className="mt-12 text-lg font-semibold">Movimientos</h2>
