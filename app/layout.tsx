@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Michroma, Mrs_Saint_Delafield } from "next/font/google";
 import "./globals.css";
 import { BRAND, SITE_URL } from "@/app/lib/brand";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Footer />
         <PixelStudio />
         <DescargaAutomaticaHost />
+        <Analytics />
       </body>
     </html>
   );
